@@ -1,36 +1,27 @@
 #import "template.typ": *
 
-= 第 11 章 网络编程
+= 第 11 章 网络编程 <ch11>
 
-#chapterintro[
-  #strong[本章主线]：网络编程 $=$ #hl[进程间通信] $+$ #hl[跨主机] $+$ #hl[协议]：客户端与服务器通过 #hl[套接字（socket）] 交换字节流；套接字在应用看来就是一个文件描述符（沿用第 10 章的 `read/write`，实际用 RIO），在网络协议看来是 #hl[IP:端口] 的通信端点。
-  核心 API 只有一条链：`getaddrinfo -> socket -> bind -> listen -> accept -> (fork) -> rio_readlineb/rio_writen -> close`（服务器）与 `getaddrinfo -> socket -> connect -> rio_... -> close`（客户端）；上层是 #hl[HTTP 协议] 与 #hl[Tiny] 服务器。
+#chhead(
+  [跨主机的进程如何通信？套接字 API 的固定调用顺序是什么？HTTP 报文与 Tiny 服务器如何工作？],
+  [客户端-服务器事务：`getaddrinfo -> socket -> bind -> listen -> accept -> rio_readlineb/rio_writen -> close`；套接字=文件描述符+IP:port 端点；HTTP 纯文本请求/响应 + 状态码；Tiny 静态 `mmap` / 动态 CGI `fork+QUERY_STRING+dup2`],
+  [网络分层与封装、IP 32 位/大端/DNS、端口与 socket pair、`sockaddr_in`、六个核心函数、监听 vs 已连接描述符、HTTP 请求/响应行与状态码、Tiny/CGI 流程],
+  [端口/socket pair 判断、`open/accept/close` fd 引用计数、`fork` 并发服务器父子关 fd、HTTP 报文与 `Content-Length`、实验 httpserver 状态码],
+  [解释为什么 `fork` 并发服务器父关 `connfd`/子关 `listenfd`、为什么 `SIGCHLD` 要 `SA_RESTART`、为什么忽略 `SIGPIPE`、为什么慢客户端会阻塞迭代服务器],
+  [`getaddrinfo` 链表/hints、协议无关代码、代理服务器、HTTP/2/3 演进、C10K],
+  [第 8 章 fork/SIGCHLD/信号、第 10 章 RIO/fd 共享/dup2；C 字符串与字节序]
+)
+
+#thm("四步事务与分层结论")[
+  服务器管理资源；客户端发送请求 $->$ 服务器处理（访问资源）$->$ 服务器响应 $->$ 客户端处理响应。两者都是主机上的#hl[进程]。\
+  网络分层：#hl[SAN]（机房）$->$ #hl[LAN]（楼/校园，以太网段/hub、网桥/交换机）$->$ #hl[WAN]（国家/世界）$->$ #hl[internet]（路由器互连异构网络）；#hl[Internet] 基于 TCP/IP。协议两件事：#hl[命名方案]（统一地址）+ #hl[交付机制]（分组 header+payload）；封装：应用数据 $->$ 加 PH 成互联网包 $->$ 加 FH 成 LAN 帧，路由器换帧头逐跳转发。
 ]
 
-#exam("本章重点分级")[
-  #table(
-    columns: (1.35fr, 0.55fr, 2.55fr),
-    align: (left, center, left),
-    fill: (_, y) => if y == 0 { rgb("#E8EEF6") },
-    table.header([知识点], [等级], [常见考法]),
-    [客户端-服务器模型与网络分层], [★★], [LAN/WAN/internet、以太网段/网桥/路由器、封装、协议两件事],
-    [IP 地址、域名与 DNS], [★★★], [32 位 IP/点分十进制、网络字节序、DNS 层次、nslookup 一对多/多对多、loopback],
-    [连接与端口], [★★★], [socket 地址 IP:port、临时端口/熟知端口、socket pair 唯一标识连接、全双工/可靠],
-    [套接字地址结构与 API], [★★★], [`sockaddr/sockaddr_in`、`socket/bind/listen/accept/connect` 参数与作用、监听 vs 已连接描述符],
-    [getaddrinfo / open_clientfd / open_listenfd], [★★★], [addrinfo 链表、hints 标志、为什么协议无关、两个 helper 流程],
-    [echo 客户端/服务器], [★★★], [代码补全、`accept` 循环重置 `clientlen`、`Close(connfd)`、EOF 来源],
-    [HTTP 协议], [★★★], [请求行/响应行/报头格式、状态码 200/301/404/501、`\r\n` 空行、GET 示例、chunked、1.0 vs 1.1],
-    [Tiny Web 服务器], [★★★], [`doit/serve_static/serve_dynamic`、CGI 的 `QUERY_STRING` 与 `dup2`、`execve`、动态内容报头由谁生成],
-    [并发 HTTP 静态服务器实验], [★★★], [`fork` 后关 `listenfd/connfd`、`SIGCHLD` 回收、`SIGPIPE`、403/404/501、`stat` 元数据、fd 泄漏],
-    [代理与 HTTP 进阶], [★], [代理的四种功能、持久连接、缓存、HTTP/1.1 Host 头及 chunked 编码],
-  )
-]
 
-#insight("本章一句话")[
-  网络编程没有新魔法：#hl[一切还是进程、描述符与字节流]。套接字就是“连到网络的 fd”，`accept` 返回的新 fd 就是和某个客户端的一对一连接；服务器并发（第 12 章）只是在这里加 `fork` 或线程。
-  HTTP 则是#hl[纯文本请求/响应协议]：请求行 + 报头 + 空行（+ 体），响应行 + 报头 + 空行 + 体；把报文格式背熟，Tiny 和实验题都是填空。
+#thm("四步事务与分层结论")[
+  服务器管理资源；客户端发送请求 $->$ 服务器处理（访问资源）$->$ 服务器响应 $->$ 客户端处理响应。两者都是主机上的#hl[进程]。\
+  网络分层：#hl[SAN]（机房）$->$ #hl[LAN]（楼/校园，以太网段/hub、网桥/交换机）$->$ #hl[WAN]（国家/世界）$->$ #hl[internet]（路由器互连异构网络）；#hl[Internet] 基于 TCP/IP。协议两件事：#hl[命名方案]（统一地址）+ #hl[交付机制]（分组 header+payload）；封装：应用数据 $->$ 加 PH 成互联网包 $->$ 加 FH 成 LAN 帧，路由器换帧头逐跳转发。
 ]
-
 == 11.1 客户端-服务器模型与网络基础
 
 #defn("客户端-服务器事务（Client-Server Transaction）")[
@@ -475,3 +466,27 @@
   + #strong[CDN 与代理]：正向代理/反向代理、缓存层级、负载均衡（DNS 轮询、LVS、anycast）；与 `Host` 头、`Via`、`X-Forwarded-For` 等报头相关。
   + #strong[安全]：目录穿越（`..` 检查，实验 httpserver 403）、请求走私、CRLF 注入、缓冲区溢出（第 9 章）、慢速攻击（Slowloris）——服务器必须设超时与限长；`SIGPIPE`、资源泄漏、僵尸进程是运维常见故障。
 ]
+
+
+
+== 易混对比与条件失效（速查卡）
+
+#table(
+  columns: (1.05fr, 1.75fr, 1.7fr),
+  align: (left, left, left),
+  fill: (_, y) => if y == 0 { rgb("#E8EEF6") },
+  table.header([易混点], [正确区分], [条件失效会怎样]),
+  [监听 vs 已连接描述符], [监听描述符生命周期同服务器；`accept` 返回的新 `connfd` 对应单个连接], [服务完不关 `connfd` $->$ fd 泄漏；关闭 `listenfd` $->$ 无法接新连接],
+  [fork 后父子关 fd], [子关 `listenfd`、父关 `connfd`；引用计数归零连接才关闭], [父不关 `connfd` 连接不释放；子不关 `listenfd` 端口重启被占],
+  [HTTP/1.0 vs 1.1], [1.0 每事务新连接；1.1 持久连接、必须 Host、chunked], [对 1.1 请求漏 `Host`；把 `\r\n` 写成 `\n` 使 Tiny 解析失败],
+  [Tiny 静态 vs 动态], [静态 `mmap` 文件写套接字；动态 `fork+execve`，`QUERY_STRING` 传参，`dup2` 重定向 stdout], [以为父进程输出 Content-length/Content-type $->$ 动态响应错乱],
+  [慢客户端与 backlog], [backlog 只缓冲连接请求，不替你服务], [以为 connect 返回就已服务；迭代服务器被一个慢请求卡死],
+  [SIGPIPE 与 SIGCHLD], [SIGPIPE 默认终止写已关闭套接字的进程；SIGCHLD 需循环非阻塞回收], [不忽略 SIGPIPE $->$ 客户端中断杀死服务器；不回收 $->$ 僵尸],
+)
+
+#chsend(
+  [网络分层：LAN/网桥/路由器/internet；协议=命名+交付；IP 32 位大端、DNS、端口 16 位、socket pair 唯一标识连接；socket API：服务器 getaddrinfo→socket→bind→listen→accept，客户端 getaddrinfo→socket→connect；监听 vs 已连接描述符；getaddrinfo 返回链表、hints/AI_PASSIVE/SO_REUSEADDR；HTTP 请求行/响应行+报头+`\r\n` 空行；状态码 200/301/403/404/501；1.1 Keep-Alive/Host/chunked；Tiny 静态 mmap、动态 fork+QUERY_STRING+dup2；httpserver：父子关 fd、SIGCHLD+SA_RESTART、SIGPIPE 忽略、8KB 分块。],
+  [socket 流程 11.1–11.2｜HTTP/Tiny 11.3｜并发服务器 11.4｜完整题见《作业精讲》第 11 章],
+  [① 服务器调用顺序？② 监听和已连接描述符区别？③ fork 并发服务器父子各关什么 fd，为什么？④ HTTP 请求行/响应行格式与 200/301/404/501 含义？⑤ Tiny 动态内容如何传参、谁输出 Content-type？],
+  [① getaddrinfo→socket→bind→listen→accept ② 监听=连接请求端点生命周期同服务器；已连接=每次 accept 新建服务单个客户端 ③ 子关 listenfd、父关 connfd；引用计数归零连接才真正关闭，且避免端口占用/fd 泄漏 ④ `<method> <uri> <version>`/`<version> <code> <msg>`；成功/重定向/找不到/未实现 ⑤ URI `?` 后参数经 `QUERY_STRING` 环境变量；CGI 子进程输出 Content-type/Content-length],
+)

@@ -1,4 +1,38 @@
+// 作业精讲 —— 独立习题册（与主笔记配套）
+#set document(title: "计算机系统导论（下）作业精讲（CSAPP 第 7–12 章）", author: "wolllf (https://github.com/Ariestar)")
+#set page(paper: "a4", margin: (x: 2.0cm, y: 2.2cm), numbering: "1",
+  header: context {
+    set text(size: 8pt, fill: rgb("#7A8699"))
+    grid(columns: (1fr, auto), align: (left, right),
+      [计算机系统导论（下）· 作业精讲（CSAPP 第 7–12 章）], [武汉大学 · 2026 秋])
+    v(-0.35em); line(length: 100%, stroke: 0.4pt + rgb("#C9D3E0"))
+  },
+  footer: context { set text(size: 8.5pt, fill: rgb("#7A8699")); align(center)[#counter(page).display()] },
+)
+#set text(font: ("Times New Roman", "SimSun"), size: 10.1pt, lang: "zh", region: "cn")
+#set par(justify: true, leading: 0.72em, spacing: 0.92em, first-line-indent: (amount: 2em, all: false))
+#set heading(numbering: none)
+#show heading.where(level: 1): it => block(above: 1.2em, below: 0.7em)[
+  #line(length: 100%, stroke: 1.2pt + navy); #v(0.3em)
+  #text(size: 17pt, weight: "bold", fill: navy, font: ("Microsoft YaHei", "SimHei"))[#it.body]
+]
+#show heading.where(level: 2): set text(size: 12.2pt, weight: "bold", fill: navy, font: ("Microsoft YaHei", "SimHei"))
+#show heading.where(level: 3): set text(size: 10.6pt, weight: "bold", fill: blue, font: ("Microsoft YaHei", "SimHei"))
+#show raw: set text(font: ("Consolas", "Cascadia Mono", "SimSun"), size: 8.1pt)
+#show raw.where(block: true): it => block(width: 100%, breakable: true, above: 0.4em, below: 0.4em,
+  fill: rgb("#F7F9FC"), stroke: (left: 2.2pt + blue), inset: (x: 0.65em, y: 0.38em), radius: (right: 2pt), [#it])
+#set table(stroke: 0.4pt + rgb("#C9D3E0"), inset: 3.2pt)
+
 #import "template.typ": *
+
+#align(center)[
+  #v(0.5cm)
+  #text(size: 21pt, weight: "bold", fill: navy, font: ("Microsoft YaHei", "SimHei"))[计算机系统导论（下）作业精讲]
+  #v(0.45em)
+  #text(size: 10.5pt, fill: blue)[CSAPP 第 7–12 章 · 与《复习笔记》《模拟考题与详解》配套]
+  #v(0.3em)
+  #text(size: 9pt, fill: rgb("#7A8699"))[wolllf · https://github.com/Ariestar]
+]
 
 #let hw(title, body) = block(
   width: 100%, breakable: true, above: 0.55em, below: 0.55em,
@@ -8,7 +42,8 @@
 
 = 作业题精讲（第 7–12 章）
 
-#chapterintro[
+#block(fill: rgb("#F3F6FA"), stroke: (left: 3pt + navy), inset: 0.9em, radius: (right: 3pt), breakable: true)[
+  #set par(first-line-indent: 0em)
   本章逐题给出 `hwk/` 六章作业的思路与答案（含课件与教材习题），并附简短的“为什么”。实验报告的关键实现与现象已在各章正文出现，这里只补充最容易被考到的代码片段与结论。
 ]
 

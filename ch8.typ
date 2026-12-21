@@ -1,34 +1,23 @@
 #import "template.typ": *
 
-= 第 8 章 异常控制流（ECF）
+= 第 8 章 异常控制流（ECF） <ch8>
 
-#chapterintro[
-  #strong[本章主线]：CPU 并非只会“从第一条指令顺序执行到最后一条”。当外部事件（按键、定时器、网络包）或内部事件（除零、缺页、系统调用）发生时，控制流会#hl[突然跳转]到内核的异常处理程序，再返回、重试或终止。
-  这一套机制从低到高有四个层次：#hl[异常（硬件 + 内核）$->$ 进程上下文切换（内核 + 时钟）$->$ 信号（内核 + 用户处理函数）$->$ 非本地跳转（用户库）]。进程的创建（`fork`）、执行（`execve`）、回收（`waitpid`）与信号处理，全部建立在这套 ECF 框架上。
+#chhead(
+  [程序如何响应外部/内部事件？进程如何创建、执行、回收，信号如何异步打断？],
+  [事件 $->$ #hl[异常表] $->$ 内核 handler（返回下一条 / 重执行 / 终止）；#hl[进程] = 逻辑控制流 + 私有地址空间 $->$ `fork/execve/waitpid` $->$ 进程图；#hl[信号]（pending/blocked $->$ handler）；`setjmp/longjmp` 跨栈跳转],
+  [异常四类与返回点、进程三状态、`fork/execve/waitpid` 语义、信号 pending/blocked 与不排队、G0–G5、`setjmp/longjmp` 返回值],
+  [fork 输出次数、进程图与拓扑排序、`waitpid` 状态宏判断、信号发送/接收轨迹（`pending & ~blocked`）],
+  [用竞争窗口解释 `addjob` 竞争与 `while(!flag) pause()` 漏洞；证明信号不能计数、`waitpid` 循环回收必要],
+  [进程组与作业控制（Ctrl-C/Ctrl-Z）、`sigsuspend`、`sigaction` 可移植性、实验 msh 超时 `siglongjmp`],
+  [第 3 章栈帧/PC/寄存器；第 10 章 fd 共享（进程控制后常用）；C 指针/数组]
+)
+
+#thm("一句话结论")[
+  异常是#hl[控制流向内核的转移]。四类：#hl[中断]（异步，外部事件，返回下一条）、#hl[陷阱]（同步有意，系统调用，返回下一条）、#hl[故障]（同步无意可恢复，返回并#key[重执行当前指令]或终止）、#hl[终止]（不可恢复，不返回）。
 ]
 
-#exam("本章重点分级")[
-  #table(
-    columns: (1.35fr, 0.55fr, 2.55fr),
-    align: (left, center, left),
-    fill: (_, y) => if y == 0 { rgb("#E8EEF6") },
-    table.header([知识点], [等级], [常见考法]),
-    [异常四分类与异常表], [★★★], [中断/陷阱/故障/终止判断、系统调用号与返回路径、缺页与段错误],
-    [进程抽象与并发判断], [★★★], [逻辑控制流、私有地址空间、并发/顺序区间判断],
-    [fork 语义与进程图], [★★★], [fork 调用一次返回两次、输出个数、可行/不可行输出、拓扑排序],
-    [wait/waitpid 与僵尸/孤儿], [★★★], [回收子进程、`WIFEXITED/WEXITSTATUS`、`WNOHANG`、僵尸与孤儿区别],
-    [execve 与栈布局], [★★★], [覆盖地址空间但保留 PID/fd、`argv/envp` 布局、`environ`],
-    [信号概念与未决/阻塞], [★★★], [pending/blocked 位向量、不排队、发/收信号、默认动作、`kill`/`SIGCHLD`],
-    [信号处理安全与同步], [★★★], [G0–G5、异步信号安全函数、`sigsuspend`、`sigaction`、`procmask` 消除竞争],
-    [非本地跳转], [★★], [`setjmp/longjmp` 返回值、栈约束、`sigsetjmp/siglongjmp`],
-    [作业控制与实验 msh], [★★], [进程组、Ctrl-C/Ctrl-Z、`fg`/`bg`、超时 `SIGALRM` + `longjmp`],
-  )
-]
 
-#insight("本章一句话")[
-  #hl[进程 = 一个逻辑控制流 + 一个私有地址空间]；#hl[fork 复制出两套状态，execve 换掉程序但保留外壳，waitpid 回收内核资源]。
-  信号是“进程级的软件异常”：它打断当前控制流、执行处理函数、再返回被打断处；而 `setjmp/longjmp` 是进程内跨栈帧的“长跳转”。做题时永远先问：#strong[谁在并发执行？共享了什么？顺序是否被强制？]
-]
+
 
 == 8.1 ECF 概览与异常
 
@@ -615,3 +604,27 @@
   + #strong[语言运行时]：C++ 异常、Java 异常、Python `try/finally` 在运行时层面都类似非本地跳转（会展开栈）；`longjmp` 不展开栈、不跑析构，容易泄漏资源，C 代码中更常用 `goto` 统一错误出口。
   + #strong[与第 12 章]：线程与信号交互更复杂（信号可发给进程或特定线程）；`pthread_sigmask`、`sigwait` 是异步安全的线程化信号处理方式。
 ]
+
+
+
+== 易混对比与条件失效（速查卡）
+
+#table(
+  columns: (1.05fr, 1.75fr, 1.7fr),
+  align: (left, left, left),
+  fill: (_, y) => if y == 0 { rgb("#E8EEF6") },
+  table.header([易混点], [正确区分], [条件失效会怎样]),
+  [fork / execve / waitpid], [fork 复制出子进程（返回两次）；execve 替换当前进程映像（不返回）；waitpid 回收子进程（返回 PID/状态）], [把 execve 当 fork 用 $->$ 父进程被替换；不 wait $->$ 僵尸；`waitpid` 等错 pid $->$ 阻塞],
+  [fork 后 `exit` vs `return`], [`exit` 终止当前进程；`return` 返回上层继续执行], [子分支该 exit 却 return，会回到 main 多打印（3 行变 5 行）],
+  [中断/陷阱/故障/终止], [中断/陷阱返 `I_next`；故障重执行 `I_current`；终止不返回], [把缺页当终止 $->$ 以为每次访问都杀进程；系统调用返回点写错],
+  [signal vs sigaction], [sigaction 可设 `sa_mask`/`SA_RESTART`，语义可移植], [老 `signal` 下被中断的 `accept/read` 返回 `EINTR` 未处理 $->$ 服务异常],
+  [pause vs sigsuspend], [sigsuspend 原子解除阻塞+睡眠；pause 有检查-挂起窗口], [`while(!flag) pause()` 丢信号后永久睡眠],
+  [阻塞 vs 忽略], [忽略是接收后不处理；阻塞是根本不接收（保持 pending）], [混为一谈会以为信号丢失或处理顺序错],
+)
+
+#chsend(
+  [异常四类：中断/陷阱返回下一条，故障重执行，终止不返回；系统调用号在 `%rax`、返回在 `%rax`（$-4095..-1$ 错误）。进程 = 逻辑流+私有地址空间；fork 一次两次返回；进程图取拓扑序；`exit` 终止、`return` 返回；waitpid 宏 `WIFEXITED/WEXITSTATUS`、`WIFSIGNALED/WTERMSIG`；execve 覆盖映像但不返回。信号：pending/blocked 位向量、不排队；接收算 `pending & ~blocked` 取最小位；handler G0–G5；`procmask` 消除 fork/addjob 竞争；`sigsuspend` 原子等待；`setjmp` 首次 0 / `longjmp` 使其返回 i，仅活跃栈帧。],
+  [fork 输出 8.2｜信号 trace 8.3｜wait/execve 8.2｜竞争修复 8.3｜完整题见《作业精讲》第 8 章],
+  [① `fork` 子进程返回什么？② 僵尸与孤儿如何产生、谁回收？③ `while(!flag) pause()` 的竞争是什么？怎么改？④ 为什么 5 个 `SIGCHLD` 最后只计数 2？⑤ `setjmp/longjmp` 各返回几次、能跳回已返回函数吗？],
+  [① 0 ② 子终止父未 wait=僵尸，父先终止=孤儿（init 收养回收）③ 检查后到 pause 前信号到达会永久睡；先阻塞信号、循环 `sigsuspend` ④ 同类型只占一个 pending 位且不排队 ⑤ setjmp 一次调用多次返回（0/i），longjmp 一次不返回；只能跳活跃栈帧，不能跳已返回函数],
+)

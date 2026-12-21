@@ -1,33 +1,23 @@
 #import "template.typ": *
 
-= 第 10 章 系统级 I/O
+= 第 10 章 系统级 I/O <ch10>
 
-#chapterintro[
-  #strong[本章主线]：“Unix 一切皆文件”——磁盘文件、终端、管道、套接字都用同一套字节流接口访问。内核提供最底层的 #hl[Unix I/O]（`open/read/write/close/lseek`）；库在其上提供 #hl[标准 I/O（stdio）] 与 #hl[RIO 包]（处理短读与缓冲）。
-  本章两条暗线：#hl[文件描述符与三张表]（fd 表 $->$ 打开文件表 $->$ v-node 表，`fork` 共享、`dup2` 重定向）与 #hl[缓冲/短读]（为什么一次读一个字节慢、内核与用户缓冲如何组织）。
+#chhead(
+  [进程怎样读写文件和设备？`fork/dup2` 后哪些描述符共享偏移？为什么需要 RIO 与 stdio 缓冲？],
+  [Unix 哲学 #hl[一切皆文件]：`open/read/write/close/lseek`（底层）$->$ #hl[RIO]（短读/缓冲，网络）$->$ #hl[stdio]（流/格式化）；核心模型：`fd 表 -> 打开文件表 -> v-node 表`],
+  [fd 0/1/2、`open` 返回最小可用 fd、短读短写不是错误、RIO 四函数区别、三张表、`dup2`、stdio 刷缓冲时机、`stat/S_ISREG`],
+  [`fd1/fd2/fd3` 与 `dup/dup2/fork` 的读写值、fd 编号、ffiles 类程序输出、`fstatcheck 3 < foo` 的 EBADF],
+  [解释“共享打开文件项 = 共享偏移”、stdio 缓冲区被 fork 复制的现象、为什么 `printf` 不能用于信号处理与套接字],
+  [标准 I/O 与系统调用关系、`strace`、二进制文件禁忌、kilo 源码（termios 原始模式/abuf 缓冲）],
+  [第 8 章 fork 共享打开文件、第 11 章 RIO 套接字；C 文件指针 `FILE *`]
+)
+
+#thm("一句话结论")[
+  Linux 文件＝#hl[字节序列]；设备、终端、套接字都映射为文件。`open` 返回#hl[最小可用] fd（进程启动占用 0/1/2）；`read/write` 返回实际读写字节数，#key[短读/短写不是错误]，$-1$ 才是错误（`EINTR` 要重试）。#hl[RIO]：`rio_readn/rio_writen` 无缓冲循环处理短读；`rio_readlineb/rio_readnb` 带 `rio_t` 缓冲；#key[不要把 `rio_readn` 与缓冲函数在同一 fd 上混用]。
 ]
 
-#exam("本章重点分级")[
-  #table(
-    columns: (1.35fr, 0.55fr, 2.55fr),
-    align: (left, center, left),
-    fill: (_, y) => if y == 0 { rgb("#E8EEF6") },
-    table.header([知识点], [等级], [常见考法]),
-    [Unix I/O 与文件类型], [★★], [open/read/write/close/lseek 语义、返回值与错误、短读场景、文件类型与路径],
-    [RIO 包], [★★★], [`rio_readn/rio_writen/rio_readlineb/rio_readnb` 区别、`rio_t` 缓冲结构、EINTR 重试、为何不混用],
-    [文件元数据 `stat`], [★★], [`struct stat` 字段、`S_ISREG/S_ISDIR`、权限位、`fstat` 与 `stat`],
-    [三张表与文件共享], [★★★], [fd 表/打开文件表/v-node 表、`open` 两次、`fork` 继承共享偏移、`dup2` 重定向],
-    [描述符类程序输出], [★★★], [`fd1/fd2/fd3` 与 `dup2/dup`、`fork` 后共享偏移、`O_APPEND`、最小可用 fd],
-    [标准 I/O 与缓冲], [★★★], [`FILE*` 流、何时 flush、与系统调用关系、`strace` 输出、为何不能用于信号/套接字],
-    [Unix I/O vs stdio vs RIO], [★★], [选型场景（磁盘/终端、信号处理、网络套接字）],
-    [目录与二进制文件], [★], [`opendir/readdir/closedir`、文本函数不能读二进制],
-  )
-]
 
-#insight("本章一句话")[
-  文件描述符是#hl[进程 fd 表中的一个小整数索引]，指向#hl[系统级打开文件表]中的一项（记录文件偏移与引用计数），再指向#hl[v-node]（真正的文件元数据）。
-  #hl[同一打开文件表项 = 共享偏移]；#hl[不同打开文件表项 = 独立偏移]；#hl[dup2 复制 fd 表项 = 重定向]。一句话记牢这三张表和三次拷贝，本章一半的题就结束了。
-]
+
 
 == 10.1 Unix I/O 与文件
 
@@ -349,3 +339,26 @@
   + #strong[网络服务器选型]：第 11 章 Tiny 用 RIO 写套接字；第 12 章并发服务器每个连接一个进程/线程，都要记得关闭不用的 fd（父关 `connfd`、子关 `listenfd`），否则描述符泄漏。
   + #strong[安全]：fd 复用导致的 use-after-close、继承 fd 泄漏给子进程（`O_CLOEXEC`）、TOCTOU 等是系统编程常见漏洞来源。
 ]
+
+
+
+== 易混对比与条件失效（速查卡）
+
+#table(
+  columns: (1.05fr, 1.75fr, 1.7fr),
+  align: (left, left, left),
+  fill: (_, y) => if y == 0 { rgb("#E8EEF6") },
+  table.header([易混点], [正确区分], [条件失效会怎样]),
+  [两次 open vs fork vs dup2], [两次 open=两个打开文件项（独立偏移）；fork/dup2=同一打开文件项（共享偏移）], [以为 fork 后文件偏移各自独立 $->$ 读到错误字节],
+  [短读 vs 错误], [返回 $0 <= n <$ 请求字节是短读；$-1$ 才错误；0 是 EOF], [把短读当错误退出，或忽略短读导致网络数据截断],
+  [RIO 缓冲 vs 无缓冲], [`rio_readlineb/readnb` 用 `rio_t` 缓冲，`rio_readn` 直接读内核], [混用后缓冲吞掉多余数据，后续读到错位内容],
+  [stdio 缓冲 vs 系统调用], [stdio 在用户空间缓冲；`printf` 不一定立即 write], [fork 前未 `fflush` 导致输出重复；信号处理中 `printf` 不安全],
+  [统一 fd 编号], [`open` 总返回当前最小空闲 fd；`dup2` 指定目标], [`fstatcheck 3 < foo` 以为 fd 3 是文件（实际重定向是 0）],
+)
+
+#chsend(
+  [fd 0/1/2；open 取最小可用 fd；read/write 短读短写非错误（EINTR 重试）；RIO：readn/writen 无缓冲、readlineb/readnb 带缓冲且不混用；三张表：fd 表→打开文件表（file pos/refcnt）→v-node；两次 open 独立、fork/dup2 共享打开文件项；重定向 open+dup2+close；stdio 缓冲换行/fflush/exit 刷，fork 前要刷，非异步信号安全不用于套接字；二进制禁用按行/字符串函数；信号处理用 Unix I/O，网络用 RIO，磁盘终端用 stdio。],
+  [三张表/dup2 10.2｜RIO 10.1｜stdio 10.3｜完整题见《作业精讲》第 10 章],
+  [① `open` 返回什么 fd？② `fork` 后父子读同一文件为何接着读？③ `rio_readlineb` 与 `rio_readn` 能混用吗？④ 为什么 `printf("hi")` 后 fork 可能输出两次 hi？⑤ `fstatcheck 3 < foo.txt` 为何 EBADF？],
+  [① 当前最小可用非负整数 ② 父子 fd 指向同一打开文件项，共享 file pos ③ 不能，缓冲会预读推进内核偏移 ④ stdio 缓冲被 fork 复制，父子 exit 各刷一次 ⑤ shell 把 foo 重定向到 fd 0 并关闭临时 fd 3，fstat(3) 找不到打开文件],
+)
