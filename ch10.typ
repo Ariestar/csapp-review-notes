@@ -65,7 +65,7 @@
 ]
 
 #example("最简单的回显：一次一个字节（cpstdin）")[
-  #strong[题目]：最简单的回显：一次一个字节（cpstdin）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `cpstdin.c` 用 `Read(STDIN_FILENO, &c, 1)` 与 `Write(STDOUT_FILENO, &c, 1)` 循环把标准输入复制到标准输出。说明程序功能；若从终端输入一行文本，`strace -e trace=read,write ./cpstdio` 大约会看到多少次系统调用？为什么一次 `read/write` 实际传输的字节数可能少于请求的 $n$？RIO 与 stdio 缓冲分别要解决什么问题？
 
   ```c
   #include "csapp.h"
@@ -88,7 +88,7 @@
 ]
 
 #example("`rio_readn` 的实现（处理短读和 EINTR）")[
-  #strong[题目]：`rio_readn` 的实现（处理短读和 EINTR）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列代码实现 `ssize_t rio_readn(int fd, void *usrbuf, size_t n)`。请逐分支说明：`read` 返回负值且 `errno == EINTR`、返回负值且其他 `errno`、返回 0、返回正数时分别如何处理；为什么返回负数且 `EINTR` 时置 `nread = 0` 继续循环；函数最终返回值是什么；它何时才可能返回小于 $n$ 的短计数？
 
   ```c
   ssize_t rio_readn(int fd, void *usrbuf, size_t n) {
@@ -128,7 +128,7 @@
 ]
 
 #example("带缓冲的行复制（cpfile.c）")[
-  #strong[题目]：带缓冲的行复制（cpfile.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `cpfile.c` 用 `Rio_readinitb(&rio, STDIN_FILENO)`、`Rio_readlineb(&rio, buf, MAXLINE)` 与 `Rio_writen(STDOUT_FILENO, buf, n)` 循环复制标准输入到标准输出。说明 `rio_t` 中保存哪些字段、`Rio_readlineb` 的三个停止条件（`maxlen`、EOF、换行）、`Rio_writen` 为什么不会返回短写；与逐字节 `read/write` 相比，系统调用次数如何变化？
 
   ```c
   int main(int argc, char **argv) {
@@ -168,7 +168,7 @@
 ]
 
 #example("`statcheck.c` 与目录读取")[
-  #strong[题目]：`statcheck.c` 与目录读取。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `statcheck.c` 接收一个命令行路径，调用 `Stat(argv[1], &stat)` 后打印文件类型与当前用户是否可读。说明 `S_ISREG`、`S_ISDIR`、`stat.st_mode & S_IRUSR` 分别判断什么；分别写出运行 `./statcheck statcheck.c`、`chmod 000 statcheck.c` 后再运行、以及 `./statcheck ..` 的输出。若要按已打开的文件描述符查询（作业 10.8 的 `fstatcheck`），应改用哪个函数、参数如何取得？
 
   ```c
   int main(int argc, char **argv) {
@@ -220,12 +220,12 @@
 ]
 
 #example("习题 10.6：分配最小可用描述符")[
-  #strong[题目]：`fd1=Open("foo.txt"); fd2=Open("bar.txt"); Close(fd2); fd2=Open("baz.txt"); printf("fd2 = %d")`。\
+  #strong[题目]：写出下列程序的输出并说明 Linux 如何分配文件描述符：`fd1=Open("foo.txt"); fd2=Open("bar.txt"); Close(fd2); fd2=Open("baz.txt"); printf("fd2 = %d")`。
   进程初始占用 0、1、2；`fd1` 得到 3；`fd2` 得到 4；`close(4)` 释放 4；再次 `open` 分配#hl[最小可用]的 4。输出 `fd2 = 4`。
 ]
 
 #example("三连击：`dup2`/`dup`/`fork` 后的读写结果（课件 Extra Slides / 复习课）")[
-  #strong[题目]：#strong[程序 1（ffiles1）：`dup2(fd2, fd3)`] 文件内容 `abcde`。
+  #strong[题目]：文件 `f` 内容为 `abcde`。对下列三个程序分别写出 `c1,c2,c3`（或父子输出/最终文件内容），并说明每一步 `open/dup2/dup/fork/read/write` 作用于哪个打开文件表项、文件偏移如何变化。（1）三次 `open` 后 `dup2(fd2,fd3)`；（2）`open` 后读 1B、`fork` 后父子各读 1B；（3）`O_TRUNC/O_APPEND/dup` 写入序列。
   ```c
   fd1 = Open(fname, O_RDONLY, 0);
   fd2 = Open(fname, O_RDONLY, 0);
@@ -258,7 +258,7 @@
 ]
 
 #example("习题 10.9：`fstatcheck 3 < foo.txt` 为什么 EBADF")[
-  #strong[题目]：shell 对输入重定向 `< foo.txt` 的处理（在子进程 `fork` 后、`execve` 前）：
+  #strong[题目]：shell 在子进程 `fork` 之后、`execve` 之前需要实现输入重定向 `fstatcheck 3 < foo.txt`。写出这段重定向的伪代码（`Open/Dup2/Close`），并解释为什么 `fstatcheck 3` 最终报 `EBADF`。
   ```c
   if (Fork() == 0) {
       int fd = Open("foo.txt", O_RDONLY, 0);  /* 假设得到 fd 3 */
@@ -271,7 +271,7 @@
 ]
 
 #example("习题 10.10：不改复制循环，增加可选输入文件")[
-  #strong[题目]：原 `cpfile` 第 9–11 行固定从 `STDIN_FILENO` 读。只在循环前插入：若 `argc==2`，`int fd = Open(argv[1], O_RDONLY, 0); Dup2(fd, STDIN_FILENO); Close(fd);`；之后原代码不变，`Rio_readinitb(&rio, STDIN_FILENO)` 就从重定向后的文件读。这是 `dup2` 重定向复用既有代码的典型案例。
+  #strong[题目]：作业 10.10：原 `cpfile.c` 的复制循环固定从 `STDIN_FILENO` 读取，要求不修改原循环，只插入新代码，使程序在 `argc==2` 时复制 `argv[1]`、否则复制标准输入。写出插入的代码并解释 `dup2` 如何让原循环复用。
 ]
 
 == 10.6 标准 I/O 与三种 I/O 的比较
@@ -317,15 +317,15 @@
 == 10.7 典型例题与易错点
 
 #example("例题 1：`dup2` 的效果与引用计数")[
-  #strong[题目]：进程已打开 fd 0/1/2 与 fd 3（文件 A）。执行 `dup2(3, 1)` 后：fd 1 原指向终端，其打开文件项引用计数减 1（若为 0 则关闭终端项，但终端还被 fd 0、2 引用所以不一定）；fd 1 指向 A 的打开文件项，引用计数加 1（现为 2：fd 1 与 fd 3 共享偏移）。之后 `printf("hi")` 写到文件 A 的当前偏移处；若再 `close(3)`，fd 1 仍保持 A 打开（引用计数 1），写不受影响。
+  #strong[题目]：进程已打开 fd 0/1/2 与 fd 3（文件 A）。执行 `dup2(3,1)` 后：fd 1 原终端打开文件项的引用计数如何变化？fd 1 现在与哪个 fd 共享打开文件项与文件偏移？此后 `printf("hi")` 输出到哪里？再 `close(3)` 后 fd 1 还能写文件 A 吗？
 ]
 
 #example("例题 2：fork 后文件偏移共享")[
-  #strong[题目]：父进程 `fd = open("f", O_RDONLY)` 后 `fork`；子进程先 `read(fd, buf, 3)`，父进程 `wait` 后再 `read(fd, buf, 3)`。假设文件内容 `abcdef...`，子先读走 `abc`（共享偏移变 3），父再读得到 `def`。若希望父子独立读取，应各自 `open` 一次（两个打开文件项、各自偏移 0），或在 `fork` 后各自 `open`。
+  #strong[题目]：父进程 `fd=open("f",O_RDONLY)` 后 `fork`；文件内容为 `abcdef...`。子进程先 `read(fd,buf,3)`，父进程 `wait` 后再 `read(fd,buf,3)`。父子各自读到什么？说明原因；若希望父子独立读取，应如何修改打开方式？
 ]
 
 #example("例题 3：RIO 与 `read` 的比较")[
-  #strong[题目]：文件长度 100 字节、`RIO_BUFSIZE=8192`。调用 `Rio_readlineb(&rio,buf,10)` 第一次可能触发一次 `read(fd, rio_buf, 8192)` 把整个 100 字节读入内部缓冲（返回 100），`rio_readlineb` 从缓冲区复制到 `buf` 直到遇到 `\n` 或 9 字符；后续 `rio_readlineb/rio_readnb` 都从内部缓冲区取，不再系统调用。若此时混用 `Rio_readn(fd, ...)`（无缓冲），会直接从内核读，内核偏移已经在文件末尾（8192 的 `read` 把内核文件位置推进 100），缓冲里剩下的数据就丢了——所以不要混用。
+  #strong[题目]：文件长度 100 字节、`RIO_BUFSIZE=8192`。调用 `Rio_readlineb(&rio,buf,10)` 第一次可能触发哪次 `read` 系统调用（长度与返回值）？后续调用还会系统调用吗？若随后混用无缓冲的 `Rio_readn(fd,...)`，会丢失哪部分数据、为什么？
 ]
 
 #warn("第 10 章高频易错点")[

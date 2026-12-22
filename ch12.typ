@@ -41,7 +41,7 @@
 === 基于进程的并发服务器
 
 #example("进程式并发 echo 服务器（echoserverp.c）")[
-  #strong[题目]：进程式并发 echo 服务器（echoserverp.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列进程式并发 echo 服务器在 `Accept` 后 `Fork` 子进程：子进程 `Close(listenfd)`、调用 `echo(connfd)`、`Close(connfd)` 后 `exit(0)`；父进程 `Close(connfd)`，并注册 `SIGCHLD` 处理函数。说明父子进程各持有哪些套接字描述符、为什么子进程要关 `listenfd`、父进程要关 `connfd`（结合 `refcnt`），若任一不关会有什么后果；`sigchld_handler` 如何避免僵尸。
 
   ```c
   int main(int argc, char **argv) {
@@ -111,7 +111,7 @@
 )
 
 #example("Pthreads “hello, world”（hello.c）")[
-  #strong[题目]：Pthreads “hello, world”（hello.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 Pthreads 程序创建对等线程 `thread` 并执行 `Pthread_join(tid, NULL)`，线程例程打印 `Hello, world!` 后 `return NULL`。描述主线程与对等线程的执行顺序、`Pthread_join` 的作用；若把 `Pthread_join` 换成主线程直接 `exit(0)` 会输出什么、为什么；`pthread_exit(NULL)` 与 `exit(0)` 的区别是什么。
 
   ```c
   void *thread(void *vargp) {
@@ -129,7 +129,7 @@
 ]
 
 #example("线程式并发 echo 服务器（echoservert.c）")[
-  #strong[题目]：线程式并发 echo 服务器（echoservert.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列线程式并发 echo 服务器每轮 `accept` 前用 `Malloc(sizeof(int))` 分配 `connfdp` 保存 `connfd`，并把指针作为参数传给 `Pthread_create`；线程例程先取出 `connfd`，`Pthread_detach(pthread_self())`、`Free(vargp)`、调用 `echo(connfd)`、`Close(connfd)`。说明为什么不能把主线程栈上的 `&connfd` 直接传给线程、线程默认是 joinable 还是 detached、为什么用 `detach` 以及为何要 `Free(vargp)`。
 
   ```c
   int main(int argc, char **argv) {
@@ -191,7 +191,7 @@
 )
 
 #example("sharing.c：谁共享了谁？")[
-  #strong[题目]：sharing.c：谁共享了谁？。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `sharing.c` 中全局变量 `ptr` 指向主线程栈上的数组 `msgs[2]`；主线程循环两次 `Pthread_create(..., (void *)i)`；线程例程定义 `long myid = (long)vargp;`、`static int cnt = 0;`，并执行 `printf("[%ld]: %s (cnt=%d)\n", myid, ptr[myid], ++cnt)`。列出 `ptr`、`cnt`、`i.m`、`msgs.m`、`myid.p0`、`myid.p1` 各有多少实例、分别被主线程/对等线程 0/1 引用，并判断哪些变量是共享变量。
 
   ```c
   char **ptr;   /* 全局变量 */
@@ -216,7 +216,7 @@
 === 竞争条件与进度图
 
 #example("badcnt.c：不加同步的自增")[
-  #strong[题目]：badcnt.c：不加同步的自增。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `badcnt.c` 中两个线程各自循环 `niters` 次执行 `cnt++`（`volatile long cnt = 0`），主线程 `Pthread_join` 后检查 `cnt` 是否等于 `2*niters`。给出 `cnt++` 对应的 L/U/S 三条指令，说明为什么某些交错会使 `cnt` 小于 `2*niters`（举出具体交错或进度图区域），并写出 `./badcnt 10000` 可能的输出；指出临界区与不安全区域。
 
   ```c
   volatile long cnt = 0;                    /* 全局共享计数器 */
@@ -253,7 +253,7 @@
 ]
 
 #example("判断轨迹安全/不安全（作业 12.18）")[
-  #strong[题目]：进度图中禁止区为 $[L_1,S_1] times [L_2,S_2]$。\
+  #strong[题目]：用进度图判断下列三条轨迹对 `cnt` 是否安全（临界区为 `[L_i,S_i]`，禁止区 `[L_1,S_1] times [L_2,S_2]`）：A. `H2,L2,U2,H1,L1,S2,U1,S1,T1,T2`；B. `H2,H1,L1,U1,S1,L2,T1,U2,S2,T2`；C. `H1,L1,H2,L2,U2,S2,U1,S1,T1,T2`。分别说明是否进入不安全区域及最终 `cnt`。
   A. `H2,L2,U2,H1,L1,S2,U1,S1,T1,T2`：T2 在 L2..S2 期间，T1 进入 L1..S1（第 5 步 `L1` 后二者都在临界区）$->$ #key[不安全]（丢失一次更新，cnt 最终 1）。\
   B. `H2,H1,L1,U1,S1,L2,T1,U2,S2,T2`：T1 完成整个 L1U1S1 后 T2 才 `L2`；轨迹仅在角点 $(S_1,L_2)$ 相切，临界区首尾相接不重叠 $->$ #hl[安全]（cnt=2）。\
   C. `H1,L1,H2,L2,U2,S2,U1,S1,T1,T2`：T1 在 L1 后停留，T2 完整执行 L2..S2 嵌入 T1 临界区内 $->$ #key[不安全]。
@@ -270,7 +270,7 @@
 ]
 
 #example("用互斥锁修复 badcnt（goodcnt.c）")[
-  #strong[题目]：用互斥锁修复 badcnt（goodcnt.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `goodcnt.c` 定义 `sem_t mutex` 并 `Sem_init(&mutex, 0, 1)`，每个线程循环 `P(&mutex); cnt++; V(&mutex);`。说明两个线程各执行 10000 次后 `cnt` 是否一定等于 20000、为什么该版本比 `badcnt` 慢几个数量级；从进度图角度解释 $s >= 0$ 的禁止区域如何包住不安全区域，保证任何轨迹安全。
 
   ```c
   volatile long cnt = 0;          /* 共享计数器 */
@@ -308,7 +308,7 @@
 ]
 
 #example("`sbuf` 包（sbuf.h / sbuf.c）")[
-  #strong[题目]：`sbuf` 包（sbuf.h / sbuf.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `sbuf` 包用环形数组 `buf[0..n-1]`、`front/rear` 和三个信号量 `mutex`、`slots`、`items` 实现有界缓冲区：`sbuf_insert` 执行 `P(&sp->slots); P(&sp->mutex); ...; V(&sp->mutex); V(&sp->items);`，`sbuf_remove` 执行 `P(&sp->items); P(&sp->mutex); ...; V(&sp->mutex); V(&sp->slots);`。写出 `sbuf_init(&sp, n)` 中三个信号量的初值；解释若把 `sbuf_insert` 改成先 `P(&mutex)` 再 `P(&slots)` 为什么会死锁；交换两个 V 的顺序是否影响正确性？
 
   ```c
   typedef struct {
@@ -361,7 +361,7 @@
 ]
 
 #example("第一类读者-写者解答（rw1.c）")[
-  #strong[题目]：第一类读者-写者解答（rw1.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列第一类读者-写者程序：读者执行 `P(&mutex); readcnt++; if(readcnt==1) P(&w); V(&mutex);` 后读，再 `P(&mutex); readcnt--; if(readcnt==0) V(&w); V(&mutex);`；写者执行 `P(&w);` 后写，再 `V(&w)`。初值 `readcnt=0, mutex=1, w=1`。说明多个读者为何能并发读、写者如何与所有读者互斥、第一个读者和最后一个读者分别做什么；为什么写者可能饥饿，若要改为强读者优先需增加哪些状态变量。
 
   ```c
   int readcnt;            /* 当前读者数，初值 0 */
@@ -396,7 +396,7 @@
 === 预线程化并发服务器
 
 #example("预线程化 echo 服务器（echoservert_pre.c + echo_cnt.c）")[
-  #strong[题目]：预线程化 echo 服务器（echoservert_pre.c + echo_cnt.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列预线程化 echo 服务器：主线程 `sbuf_init(&sbuf, SBUFSIZE)` 后预先创建 `NTHREADS` 个工作线程，每个线程 `Pthread_detach(pthread_self())` 后循环 `connfd = sbuf_remove(&sbuf); echo_cnt(connfd); Close(connfd);`；主线程循环 `Accept` 后 `sbuf_insert(&sbuf, connfd)`。`echo_cnt` 使用 `static int byte_cnt`、`static sem_t mutex` 并由 `Pthread_once(&once, init_echo_cnt)` 初始化。说明主线程与工作线程构成什么模型、`Pthread_once` 的作用、`echo_cnt` 是否线程安全、是否可重入及原因。
 
   ```c
   sbuf_t sbuf;                     /* 共享的已连接描述符缓冲区 */
@@ -464,7 +464,7 @@
 ]
 
 #example("第 3 类修复：lock-and-copy（`ctime_ts`）")[
-  #strong[题目]：第 3 类修复：lock-and-copy（`ctime_ts`）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `ctime_ts(const time_t *timep, char *privatep)` 在 `P(&mutex)` 与 `V(&mutex)` 之间调用线程不安全的 `ctime(timep)`，并把返回字符串 `strcpy` 到调用者提供的 `privatep`，最后返回 `privatep`。说明它针对第几类线程不安全函数、为什么锁外使用返回值是安全的、调用者需要负责什么；若函数直接返回 `ctime` 的指针而不复制，会出现什么问题。
 
   ```c
   char *ctime_ts(const time_t *timep, char *privatep) {
@@ -485,7 +485,7 @@
 ]
 
 #example("竞争：传 `&i` 给线程（race.c / norace.c）")[
-  #strong[题目]：竞争：传 `&i` 给线程（race.c / norace.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `race.c` 主线程在循环中执行 `Pthread_create(&tid[i], NULL, thread, &i)`，线程例程执行 `int myid = *((int *)vargp); printf("Hello from thread %d\n", myid);`。说明这里存在什么竞争条件、为什么可能打印重复编号或错误编号；写出 `norace.c` 的修复方案（如每次 `Malloc` 独立副本或按值传递），并解释为什么能消除竞争。
 
   ```c
   int main() {
@@ -505,7 +505,7 @@
 ]
 
 #example("死锁：加锁顺序相反（课件死锁例 / 作业 12.28/12.29/12.30）")[
-  #strong[题目]：两线程各自需要两把锁：
+  #strong[题目]：下列程序中线程 0 循环 `P(&mutex[0]); P(&mutex[1]); cnt++; V(&mutex[0]); V(&mutex[1]);`，线程 1 把两次 P 的顺序反过来（先 `mutex[1]` 再 `mutex[0]`），初值均为 1。说明为什么可能死锁、进度图上的死锁区域如何形成，并给出统一锁顺序的修改。再回答：作业 12.28（交换两个 V 的顺序是否影响死锁）、12.29（是否死锁）、12.30（三线程 a/b/c 的锁对、违反顺序的线程、如何改写）。
   ```c
   /* 线程 0 */                    /* 线程 1 */
   for (i = 0; i < NITERS; i++) {   for (i = 0; i < NITERS; i++) {
@@ -554,7 +554,7 @@
 ]
 
 #example("并行快速排序（tqsort）")[
-  #strong[题目]：顺序快排：选 pivot $p$，把 $X$ 划分为 $L$（$<= p$）与 $R$（$>= p$），递归排序 $L, R$，返回 $L' : p : R'$。\
+  #strong[题目]：顺序快排选 pivot $p$ 把 $X$ 划分为 $L$（$<=p$）与 $R$（$>=p$），递归排序后返回 $L':p:R'$。说明并行快排如何设置串行阈值 `N_thresh`、如何用任务队列/线程划分 $L,R$ 两个子任务；分析阈值过大/过小的影响，并用 Amdahl 定律解释顶层 `partition` 为何成为串行瓶颈及第 $k$ 层最多加速比。
   并行版本：若元素数 $N <= N_"thresh"$（阈值），直接调用串行 `qsort_serial`；否则划分后#hl[fork 两个新任务/线程]递归排序 $L$ 和 $R$。用任务队列 `task_queue` 管理，`tqsort_helper` 对小分区串行、对大分区 `spawn_task`；`sort_thread` 取任务、`partition`、递归 `tqsort_helper`。\
   性能（$2^27$ 个随机数，8 核）：最佳加速比约 6.84X；阈值（串行分数 $F$）太小 $->$ 并行度不足/线程开销大，太大 $->$ 并行度不足或线程内存耗尽。Amdahl：顶层 partition 无法并行（1 核做），第二层最多 2X，第 $k$ 层最多 $2^(k-1)$ X——顶层划分成为串行瓶颈，小规模并行有效，大规模需要“并行划分”（Parallel Sorting by Regular Sampling，但实测因数据复制开销未获加速）。
 ]
@@ -572,7 +572,7 @@
 ]
 
 #example("顺序一致性的可能输出")[
-  #strong[题目]：顺序一致性的可能输出。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：已知初始 `int a = 1, b = 100;`，线程 1 执行 `Wa: a = 2; Rb: print(b);`，线程 2 执行 `Wb: b = 200; Ra: print(a);`，每个线程内部满足 `Wa < Rb`、`Wb < Ra`。在顺序一致性模型下，按（线程 2 打印的 a，线程 1 打印的 b）列出所有可能输出，并证明 `(1, 100)` 不可能出现；若两个核各自使用不协调的 write-back 缓存会出现什么输出，snoopy 缓存协议中的 Invalid/Shared/Exclusive 状态如何避免这种情况？
 
   ```c
   int a = 1, b = 100;
@@ -590,7 +590,7 @@
 == 12.6 典型例题与易错点
 
 #example("例题 1：线程安全/可重入分类（作业 12.24–12.26）")[
-  #strong[题目]：例题 1：线程安全/可重入分类（作业 12.24–12.26）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：分别回答下列三问并说明理由：① RIO 包中的 `rio_readn/rio_readlineb` 等函数是线程安全的吗？可重入吗？为什么（状态存放在哪里，前提是什么）？② 预线程化服务器中的 `echo_cnt` 是线程安全的吗？可重入吗？为什么？③ `gethostbyname` 返回指向静态 `hostent` 的指针，如何用加锁-复制实现线程安全的 `gethostbyname_ts`？需要深拷贝哪些成员，浅拷贝会怎样？
 
   + RIO 函数：线程安全且#hl[可重入]（隐式可重入：状态全在调用者提供的 `rio_t` 里，无 static/global；前提是各线程用各自的 `rio_t`，共享同一个则不安全）。\
   + `echo_cnt`：线程安全（`byte_cnt` 更新与 `printf` 在 `P/V` 内，`Pthread_once` 初始化一次），但#hl[不可重入]（访问共享静态 `byte_cnt` 与 `mutex`；信号处理程序中重入会自死锁）。\
@@ -602,7 +602,7 @@
 ]
 
 #example("例题 3：打印输出顺序与同步（作业 12.16）")[
-  #strong[题目]：`hello.c` 创建并回收 $n$ 个可结合对等线程：`tid = Calloc(n, sizeof(pthread_t)); for(i=0;i<n;i++) Pthread_create(&tid[i], NULL, thread, (void *)(long)i); for(i=0;i<n;i++) Pthread_join(tid[i], NULL); Free(tid);`。线程函数按值接收 `id = (long)vargp`（不能传 `&i`，否则竞争）；输出行顺序不可预测（实测 `./hello 5` 输出顺序为 0、3、4、1、2），但行数与编号集合确定。`Pthread_create` 默认创建可结合线程，主线程不 join 就 `exit` 会丢失资源/输出。
+  #strong[题目]：编写 `hello.c`（图 12-13）的一个版本，创建并回收 `n` 个可结合的对等线程（`n` 为命令行参数），线程打印自己的编号。给出主线程如何分配 `tid` 数组、`Pthread_create`/`Pthread_join` 如何配对、参数如何按值传递而不传 `&i`；说明 `./hello 5` 的输出行数与顺序是否确定。
 ]
 
 #example("例题 4：`sbuf` 的初值与死锁判断")[

@@ -165,7 +165,7 @@
 ]
 
 #example("hostinfo.c：枚举域名对应的 IP 地址")[
-  #strong[题目]：hostinfo.c：枚举域名对应的 IP 地址。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `hostinfo.c` 片段把 `hints.ai_family` 设为 `AF_INET`、`ai_socktype` 设为 `SOCK_STREAM`，调用 `getaddrinfo(argv[1], NULL, &hints, &listp)`；随后遍历链表，对每个 `ai_addr` 调用 `Getnameinfo(..., NI_NUMERICHOST)` 并打印结果，最后 `Freeaddrinfo(listp)`。说明 `addrinfo` 节点包含哪些字段、为什么一个域名可能返回多个节点、`NI_NUMERICHOST` 的作用；程序对 `localhost` 与一个多 IP 域名分别输出什么？
 
   ```c
   memset(&hints, 0, sizeof(struct addrinfo));
@@ -185,7 +185,7 @@
 ]
 
 #example("`open_clientfd` 与 `open_listenfd`（csapp.c 辅助函数）")[
-  #strong[题目]：#strong[`int open_clientfd(char *hostname, char *port)`]：
+  #strong[题目]：补全/说明 `open_clientfd` 与 `open_listenfd`：前者遍历 `addrinfo` 链表对每个节点尝试 `socket`+`connect`，失败则 `Close(clientfd)` 试下一个；后者设置 `SO_REUSEADDR`、`bind`、`listen`。分别说明两个函数为何不写死 `AF_INET`、客户端失败为何要关闭 fd、`SO_REUSEADDR` 解决什么问题、hints 中 `AI_PASSIVE`/`AI_NUMERICSERV`/`AI_ADDRCONFIG` 的作用。
   ```c
   memset(&hints, 0, sizeof(struct addrinfo));
   hints.ai_socktype = SOCK_STREAM;
@@ -227,7 +227,7 @@
 === 回显（echo）客户端与服务器
 
 #example("echo 客户端（echoclient.c）")[
-  #strong[题目]：echo 客户端（echoclient.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `echoclient.c` 连接 `argv[1]:argv[2]` 上的 echo 服务器：`Open_clientfd(host, port)` 后用 `Rio_readinitb(&rio, clientfd)` 绑定缓冲，循环从 stdin 读一行，`Rio_writen` 发给服务器，再用 `Rio_readlineb` 读回显打印，最后 `Close(clientfd)`。说明 `Open_clientfd` 内部完成哪些调用、客户端读写为何对应服务器 `echo` 的读写、客户端关闭连接后服务器为什么读到 EOF、循环何时结束。
 
   ```c
   int main(int argc, char **argv) {
@@ -247,7 +247,7 @@
 ]
 
 #example("迭代式 echo 服务器（echoserveri.c + echo.c）")[
-  #strong[题目]：迭代式 echo 服务器（echoserveri.c + echo.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列迭代式 echo 服务器在 `Open_listenfd(argv[1])` 后循环：重置 `clientlen`，`Accept` 得到 `connfd`，`Getnameinfo` 打印客户端地址，调用 `echo(connfd)` 循环读一行并回写，最后 `Close(connfd)`。指出 `clientlen` 为何每次循环都要重置、`connfd` 为何每轮必须关闭、`echo` 何时返回；若客户端 1 连上后长时间不发送数据，客户端 2 的 `connect`、`rio_writen`、`rio_readlineb` 分别会怎样，为什么？
 
   ```c
   void echo(int connfd) {
@@ -319,7 +319,7 @@
 ]
 
 #example("一次 HTTP 事务（telnet www.cmu.edu 80）")[
-  #strong[题目]：一次 HTTP 事务（telnet www.cmu.edu 80）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 telnet 会话先向 80 端口发送 `GET / HTTP/1.1` 和 `Host: www.cmu.edu`，收到 `HTTP/1.1 301 Moved Permanently` 及 `Location`、`Transfer-Encoding: chunked` 等报头；随后请求 `/index.shtml` 收到 `HTTP/1.1 200 OK` 与 HTML。解释请求行与响应行各字段含义、301 与 200 状态码含义、报头结束标志是什么；指出 chunked 编码如何分块、最后以什么结束，以及 HTTP/1.1 为何要求 `Host` 头。
 
   ```http
   GET / HTTP/1.1
@@ -353,7 +353,7 @@
 ]
 
 #example("代理（Proxy）")[
-  #strong[题目]：代理是客户端与源服务器之间的中间人：对客户端而言像服务器，对服务器而言像客户端。流程：客户端请求 $->$ 代理请求 $->$ 源服务器响应 $->$ 代理响应客户端。用途：#hl[缓存]（多个客户端共享缓存内容，从快而便宜的本地网络取）、日志、匿名化、过滤、转码等。代理缓存示例：Client B 请求 `foo.html`，代理缓存命中直接返回，不打扰源服务器。
+  #strong[题目]：说明 Web 代理（proxy）位于客户端与源服务器之间的位置：它如何接收客户端请求、如何向源服务器发起请求、如何返回响应？列举代理的至少四种用途，并结合缓存示例说明 Client B 请求 `foo.html` 时缓存命中的流程。
 ]
 
 == 11.5 Tiny Web 服务器
@@ -363,7 +363,7 @@
 ]
 
 #example("Tiny 服务静态内容 `serve_static`")[
-  #strong[题目]：Tiny 服务静态内容 `serve_static`。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `serve_static` 先拼接并发送响应报头（200 OK、Server、Connection: close、Content-length、Content-type），再 `Open` 文件、用 `Mmap` 将文件只读私有映射进内存，`Rio_writen(fd, srcp, filesize)` 发送正文，最后 `Munmap`。说明各报头字段分别从哪里得到、正文发送为何不需要 `malloc` 缓冲区、`Close(srcfd)` 能否放在 `Rio_writen` 之前；若改为用 `Malloc + Rio_readn + Rio_writen + Free` 复制文件，应写出对应代码行。
 
   ```c
   void serve_static(int fd, char *filename, int filesize) {
@@ -386,7 +386,7 @@
 ]
 
 #example("Tiny 服务动态内容（CGI）")[
-  #strong[题目]：若 URI 含 `/cgi-bin`（如 `GET /cgi-bin/env.pl HTTP/1.1`），Tiny 假定是动态内容：`fork` 子进程，在该进程 `execve` 执行 URI 指定的程序；子进程运行生成内容写到 stdout；服务器（父进程）捕获子进程输出并原样转发给客户端。CGI（Common Gateway Interface）规范回答四个问题：
+  #strong[题目]：若 HTTP 请求 URI 含 `/cgi-bin`（如 `GET /cgi-bin/env.pl HTTP/1.1`），Tiny 如何判定为动态内容？说明它如何 `fork`/`execve`、子进程输出如何到达客户端；并回答 CGI 规范的四个问题（参数如何传给服务器、服务器如何传给子进程、其他信息如何传递、服务器如何捕获子进程输出）。
   + 客户端如何把参数传给服务器？$->$ 参数附在 URI 的 `?` 之后，用 `&` 分隔，空格编码为 `+` 或 `%20`。例 `http://add.com/cgi-bin/adder?15213&18213`。
   + 服务器如何把参数传给子进程？$->$ 通过环境变量 `QUERY_STRING`（`?` 之后的整个字符串，如 `"15213&18213"`）；子进程用 `getenv("QUERY_STRING")` 取出。
   + 服务器如何传递其他信息？$->$ 其他 CGI 环境变量（`SERVER_NAME`、`REQUEST_METHOD` 等，Tiny 简化只设 `QUERY_STRING`）。
@@ -394,7 +394,7 @@
 ]
 
 #example("`serve_dynamic` 与 `adder.c`")[
-  #strong[题目]：`serve_dynamic` 与 `adder.c`。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下列 `serve_dynamic` 先向客户端发送 `HTTP/1.0 200 OK` 与 `Server: Tiny Web Server` 头，再 `Fork` 子进程：子进程 `setenv("QUERY_STRING", cgiargs, 1)`、`Dup2(fd, STDOUT_FILENO)`、`Execve(filename, emptylist, environ)`；父进程 `Wait(NULL)`。说明 URI 中 `?` 后的参数如何变成 `QUERY_STRING`、CGI 子进程输出如何到达客户端、为什么 `Content-length` 与 `Content-type` 必须由 `adder` 等 CGI 程序输出，以及父进程 `Wait(NULL)` 对顺序服务器有什么影响。
 
   ```c
   void serve_dynamic(int fd, char *filename, char *cgiargs) {
@@ -433,7 +433,7 @@
 ]
 
 #example("实验测试结果与调试经历（报告摘要）")[
-  #strong[题目]：实验测试结果与调试经历（报告摘要）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：某并发 HTTP 静态服务器实验得到如下结果：`GET /index.html` 返回 200、`Content-length: 735`、`Content-type: text/html`；`/missing.html` 返回 404；POST 返回 501；`/../etc/passwd` 返回 403；一个 curl 以 400KB/s 下载 1MB 文件期间，另一首页请求 0.001291s 返回 200；8 路并发下载 MD5 一致；200 个请求前后 `/proc/<pid>/fd` 均只有 4 项、僵尸数为 0。请分别说明 200/403/404/501 对应的服务器判定逻辑，并解释父进程关 `connfd`、子进程关 `listenfd`、忽略 `SIGPIPE`、`SIGCHLD` 异步回收各自解决什么问题。
 
   + 编译：`gcc -Wall -Wextra -O2 -g` 无警告，生成 `httpserver`；启动 `./httpserver -p 8080 -d www`。
   + telnet `GET /index.html HTTP/1.0` 返回 `HTTP/1.0 200 OK`、`Content-length: 735`、`Content-type: text/html`、`Last-Modified` 真实时间、HTML 正文。
@@ -446,20 +446,20 @@
 == 11.7 典型例题与易错点
 
 #example("例题 1：补全 echo 服务器循环（必考）")[
-  #strong[题目]：常见填空：`clientlen = sizeof(struct sockaddr_storage);`（每次循环重置）；`connfd = Accept(listenfd, (SA *)&clientaddr, &clientlen);`；`echo(connfd);`；`Close(connfd);`。若是并发服务器（process-based）：`if (Fork() == 0) { Close(listenfd); echo(connfd); Close(connfd); exit(0); }`，父进程循环末尾执行 `Close(connfd);`（#key[父进程必须关闭 connfd，否则引用计数永不归零、连接不会真正关闭、fd 泄漏]）。
+  #strong[题目]：补全下列并发 echo 服务器关键代码并解释：`connfd=Accept(...); if (Fork()==0){ ____; echo(connfd); ____; exit(0);} ____;`。分别填写子进程与父进程应执行的操作；说明父进程为何必须关闭 `connfd`，以及 `accept` 前为何要重置 `clientlen`。
 ]
 
 #example("例题 2：`fork` 并发服务器的 fd 引用计数")[
-  #strong[题目]：`accept` 后 `connfd`（比如 4）的打开文件项 `refcnt=1`；`fork` 后父子描述符表都含 fd 4，`refcnt=2`，同时监听描述符 `listenfd`（3）也被继承（`refcnt=2`）。父进程 `Close(connfd)` $->$ `refcnt=1`（子进程仍持有，连接保持）；子进程 `Close(listenfd)` $->$ 监听项 `refcnt=1`（父进程仍监听）。子进程处理完 `Close(connfd)` $->$ `refcnt=0`，TCP 发送 FIN，连接真正关闭；子进程 `exit` 后其剩余 fd 全部关闭。若父进程不关 `connfd`：客户端关闭后连接项仍被父进程引用，服务器无法察觉连接结束，fd 和连接资源持续泄漏；若子进程不关 `listenfd`：服务器退出后旧子进程还握着监听端口，导致重启时 `Address already in use`。
+  #strong[题目]：`accept` 后已连接描述符 `connfd`（如 fd 4）的打开文件项 `refcnt=1`，监听描述符 `listenfd`（fd 3）也被父子继承。写出 `fork` 后父子各自描述符表中 fd 3、fd 4 的指向与对应 `refcnt`；说明父进程关闭 `connfd`、子进程关闭 `listenfd`、子进程服务完关闭 `connfd` 后，连接何时真正关闭、不关闭各会泄漏什么资源。
 ]
 
 #example("例题 3：HTTP 报文判断与修复")[
-  #strong[题目]：题：某客户端发来 `GET /index.html HTTP/1.0\n\n`（用 LF 而非 CRLF）。Tiny 用 `Rio_readlineb` 按 `\n` 读行，读到 `GET /index.html HTTP/1.0\n`，下一行是 `\n`（空行），`strcmp(buf,"\r\n")` 不为 0，于是继续读请求头，可能阻塞或误读；因此 Tiny 会出错（文档明确提醒）。修复：按 `\r\n` 严格解析，或兼容 `\n`（同时用 `strcmp(buf,"\n")` 判断空行），并对空请求/超长请求做限长检查。\
+  #strong[题目]：某客户端向 Tiny 发送 `GET /index.html HTTP/1.0\n\n`（行尾只有 LF 而非 CRLF）。Tiny 用 `Rio_readlineb` 按 `\n` 读行并以 `strcmp(buf,"\r\n")` 判断空行，为什么可能出错？给出修复方法。另求 `GET /cgi-bin/adder?15213&18213 HTTP/1.0` 的 `QUERY_STRING`、子进程 `argv` 与输出内容。
   题：解释 `GET /cgi-bin/adder?15213&18213 HTTP/1.0` 的 `QUERY_STRING`、`argv`、输出。`QUERY_STRING="15213&18213"`；子进程 `argv={NULL}`（Tiny 用 `emptylist`），`execve` 执行 `./cgi-bin/adder`；adder 输出 `Content-length`/`Content-type` 头和 HTML 正文。
 ]
 
 #example("例题 4：`getaddrinfo` 与协议无关")[
-  #strong[题目]：问：为什么 `open_clientfd(host,port)` 要遍历 `addrinfo` 链表？因为同一主机名可能解析出多条地址（多个 IP、IPv4/IPv6），需要逐个尝试 `socket` + `connect`；`ai_family/ai_socktype/ai_protocol` 直接来自节点，代码无需写死 `AF_INET`。服务器同理遍历直到 `socket` + `bind` 成功，并用 `SO_REUSEADDR` 避免重启时地址占用。`ai_flags` 里 `AI_PASSIVE` 表示服务器通配地址（`host=NULL`），客户端用 `AI_ADDRCONFIG`；`AI_NUMERICSERV` 禁止把端口当服务名查 `/etc/services`。
+  #strong[题目]：为什么 `open_clientfd(host,port)` 与 `open_listenfd(port)` 都要遍历 `addrinfo` 链表？说明一个域名为何可能返回多个 `addrinfo` 节点；客户端遇到 `socket` 或 `connect` 失败时如何处理；`AI_PASSIVE`、`AI_ADDRCONFIG`、`AI_NUMERICSERV` 分别起什么作用。
 ]
 
 #warn("第 11 章高频易错点")[

@@ -24,7 +24,7 @@
 === 从源文件到可执行文件
 
 #example("贯穿全章的例子")[
-  #strong[题目]：贯穿全章的例子。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：已知 `main.c` 定义全局数组 `int array[2] = {1, 2}` 并调用 `sum(array, 2)`，`sum.c` 定义 `int sum(int *a, int n)` 循环累加。执行 `gcc -Og -o prog main.c sum.c` 后生成 `prog`。说明从两个源文件到可执行文件要经过哪四个阶段、链接器 `ld` 完成哪两件事，并指出 `main.o`、`sum.o`、`prog` 分别属于哪类目标文件。
 
   #grid(
     columns: (1fr, 1fr),
@@ -112,7 +112,7 @@
 ]
 
 #example("实验一：用工具看目标文件（main.o / sum.o）")[
-  #strong[题目]：命令：`gcc -Og -Wall -c main.c sum.c`，然后
+  #strong[题目]：给定 `main.c`（定义全局 `int array[2]={1,2}` 并调用 `sum(array,2)`）与 `sum.c`，执行 `gcc -Og -Wall -c main.c sum.c` 后得到下列 `nm` 输出。指出 `array`、`main`、`sum` 各自的符号类型（D/T/U）及所在节，并说明为什么 `sum` 在 `main.o` 中是未定义的。
   ```text
   linux> nm main.o sum.o
   main.o:
@@ -155,7 +155,7 @@
 ]
 
 #example("局部 static 变量：同名不冲突")[
-  #strong[题目]：局部 static 变量：同名不冲突。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：函数 `f` 中定义 `static int x = 0;`，函数 `g` 中定义 `static int x = 1;`，两个 `x` 同名。判断链接时是否冲突；说明编译器如何在符号表中区分它们，以及两个 `x` 分别位于哪个节。
 
   ```c
   int f() { static int x = 0; return x; }
@@ -165,7 +165,7 @@
 ]
 
 #example("符号表练习：swap.o（作业 7.6）")[
-  #strong[题目]：符号表练习：swap.o（作业 7.6）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：已知下列 `swap.c` 被编译为 `swap.o`，且 `buf` 定义在模块 `m.o` 的 `.data` 节。对 `buf`、`bufp0`、`bufp1`、`swap`、`temp`、`incr`、`count` 七个符号，逐个判断是否在 swap.o 的 `.symtab` 中有条目；若有，指出符号类型（局部/全局/外部）、定义该符号的模块以及所在节。
 
   ```c
   extern int buf[];              /* 引用外部全局 buf */
@@ -213,7 +213,7 @@
 ]
 
 #example("链接器 puzzle（课件 7.7 节）")[
-  #strong[题目]：链接器 puzzle（课件 7.7 节）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：下表给出 5 组（A–E）两个模块中的同名符号定义（`p1`、`p2` 为强符号）。对每组判断链接器按强/弱符号规则如何处理（链接错误、选强符号、还是任选弱符号）；并说明 B、C 中写 `double x` 为何可能覆盖相邻的 `int y`。
 
   #table(
     columns: (0.45fr, 1.55fr, 1.55fr, 1.9fr),
@@ -246,7 +246,7 @@
 `r.offset`（被修改字段在节内的偏移）、`r.symbol`（目标符号）、`r.type`（重定位类型）、`r.addend`（加数）。
 
 #example("objdump -r -d main.o 看到的两个重定位条目")[
-  #strong[题目]：objdump -r -d main.o 看到的两个重定位条目。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：已知 `main.c` 中定义 `int array[2] = {1, 2}` 并调用外部函数 `sum`；下列是 `main.o` 的反汇编与重定位条目。指出偏移 `a` 与 `f` 处的重定位类型分别是绝对还是 PC 相对；说明 `sum-0x4` 中 `-4` 的来源；若 `.text` 基址为 `0x4004d0`、`ADDR(sum)=0x4004e8`、`ADDR(array)=0x601018`，计算两条引用应写入的值并反验。
 
   ```text
   0000000000000000 <main>:
@@ -274,7 +274,7 @@
 ]
 
 #example("一步步算：main.o 的 array 与 sum")[
-  #strong[题目]：假设链接器把 `.text` 放在 `0x4004d0`，`sum` 重定位到 `0x4004e8`，`array` 重定位到 `0x601018`。
+  #strong[题目]：假设链接器把 `.text` 放在 `0x4004d0`，`sum` 重定位到 `0x4004e8`，`array` 重定位到 `0x601018`。分别对 `main.o` 中 `array`（`R_X86_64_32`，`r.offset=0xa`；绝对重定位不显示 addend）与 `sum`（`R_X86_64_PC32`，`r.offset=0xf`，`addend=-4`）计算应写入的值，并用下一条指令地址反验。
   + `array`（`R_X86_64_32`，`r.offset=0xa`，`addend=-4`）：`*refptr = 0x601018 + (-4) = 0x601014`？— 注意教材 `R_X86_64_32` 的 addend 实际为 0（objdump 对绝对重定位不显示 addend），所以 `*refptr = 0x601018`。反汇编显示 `mov 0x601018,%edi`。若按 `addend=-4` 的 PC 相对公式（现代 PIE 的 `lea`）：`refaddr = 0x4004d0 + 0xa = 0x4004da`，`*refptr = 0x601018 - 4 - 0x4004da = 0x200B3A`；CPU 取下一条指令地址 `0x4004de + 0x200B3A = 0x601018`，正好指向 `array`。
   + `sum`（`R_X86_64_PC32`，`r.offset=0xf`，`addend=-4`）：`refaddr = 0x4004d0 + 0xf = 0x4004df`；
     `*refptr = 0x4004e8 - 4 - 0x4004df = 0x5`。
@@ -295,7 +295,7 @@
 ]
 
 #example("实验二：PIE 下的手算与机器码对照")[
-  #strong[题目]：lab2 的程序 `main` 在 `0x1129`，`sum` 在 `0x1150`，`array` 在 `0x4010`：
+  #strong[题目]：实验二（PIE）中 `main=0x1129`、`sum=0x1150`、`array=0x4010`；重定位分别为 `array`：`r.offset=0x10, R_X86_64_PC32, addend=-4`；`sum`：`r.offset=0x15, R_X86_64_PC32, addend=-4`。求两条引用应写入的值，并对照 `lea`/`call` 机器码反验目标地址。
   + `array`：`r.offset=0x10` $->$ `refaddr=0x1139`，值 `0x4010 - 4 - 0x1139 = 0x2ED3`，机器码 `48 8d 3d d3 2e 00 00`（`lea 0x2ed3(%rip),%rdi`）；验证 `0x113d + 0x2ed3 = 0x4010`。
   + `sum`：`r.offset=0x15` $->$ `refaddr=0x113e`，值 `0x1150 - 4 - 0x113e = 0x0E`，机器码 `e8 0e 00 00 00`；验证 `0x1142 + 0x0e = 0x1150`。
   用脚本 `calc.py` 批量验算全部 PASS——手算与 `objdump -d` 完全一致。
@@ -338,7 +338,7 @@
 ]
 
 #example("创建与使用静态库（实验三）")[
-  #strong[题目]：创建与使用静态库（实验三）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：实验三用下列命令打包静态库并链接 `main2.o`（`main2.c` 只调用 `addvec`）。问：`prog2c` 的符号表中是否会出现 `multvec`？`ldd prog2c` 输出什么？说明链接器按需提取归档成员与命令行顺序规则（库放在目标文件右侧）。
 
   ```bash
   gcc -c addvec.c multvec.c            # 生成 addvec.o multvec.o
@@ -367,7 +367,7 @@
 ]
 
 #example("作业 7.10：依赖图求最少命令行")[
-  #strong[题目]：约定 `a -> b` 表示 `a` 引用 `b` 定义的符号，`.a` 是静态库。
+  #strong[题目]：约定 `a -> b` 表示 `a` 引用 `b` 定义的符号，`.a` 为静态库。对下表 A/B/C 三种依赖关系，分别给出使静态链接器能解析所有符号引用的最少命令行，并说明为什么有些库需要重复写。
   #table(
     columns: (0.45fr, 1.5fr, 2.2fr),
     align: (center, left, left),
@@ -405,7 +405,7 @@
 === 运行时链接（run-time linking）
 
 #example("dlopen / dlsym / dlclose（dll.c）")[
-  #strong[题目]：dlopen / dlsym / dlclose（dll.c）。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：分析下列 `dll.c`：它用 `dlopen("./libvector.so", RTLD_LAZY)` 打开共享库，用 `dlsym(handle, "addvec")` 取函数指针并调用 `addvec(x,y,z,2)`，最后 `dlclose(handle)`。说明它属于加载时链接还是运行时链接、编译命令为何要加 `-ldl`（以及 `-rdynamic`）、`ldd prog2r` 是否会列出 `libvector.so`，以及 `dlsym` 失败应如何检测。
 
   ```c
   #include <stdio.h>
@@ -430,7 +430,7 @@
 ]
 
 #example("ldd 对比（实验三）")[
-  #strong[题目]：`ldd prog2c` 输出 `not a dynamic executable`（`-static` 已把 libc 等全部合并）；`ldd prog2r` 列出 `libc.so.6` 与 `ld-linux-x86-64.so.2`，但#key[不含 `libvector.so`]——因为它是运行时通过 `dlopen` 显式加载的，不在链接期依赖表里。
+  #strong[题目]：实验三中 `ldd prog2c` 输出 `not a dynamic executable`，而 `ldd prog2r` 列出 `libc.so.6` 与 `ld-linux-x86-64.so.2`，却没有 `libvector.so`。解释两个输出差异的原因，并说明加载时链接与运行时 `dlopen` 的区别。
 ]
 
 #method("静态链接 vs 动态链接 vs 运行时加载 对比")[
@@ -459,7 +459,7 @@
 ]
 
 #example("目标：不修改源码，跟踪 malloc/free 的地址与大小")[
-  #strong[题目]：目标：不修改源码，跟踪 malloc/free 的地址与大小。请阅读下列材料，完成分析并回答其中问题。
+  #strong[题目]：已知下列 `int.c` 只调用 `malloc(32)` 与 `free(p)`。要求不修改 `int.c` 的源码，在 `malloc/free` 调用前后打印分配大小与地址。分别说明编译时、链接时、运行时三种打桩各需提供什么文件或函数、关键命令/环境变量是什么，并指出哪种方式能拦截已编译好的第三方动态程序及库内部调用。
 
   ```c
   /* int.c */
