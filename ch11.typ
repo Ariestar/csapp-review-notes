@@ -165,6 +165,8 @@
 ]
 
 #example("hostinfo.c：枚举域名对应的 IP 地址")[
+  #strong[题目]：hostinfo.c：枚举域名对应的 IP 地址。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   memset(&hints, 0, sizeof(struct addrinfo));
   hints.ai_family = AF_INET;       /* IPv4 only */
@@ -183,7 +185,7 @@
 ]
 
 #example("`open_clientfd` 与 `open_listenfd`（csapp.c 辅助函数）")[
-  #strong[`int open_clientfd(char *hostname, char *port)`]：
+  #strong[题目]：#strong[`int open_clientfd(char *hostname, char *port)`]：
   ```c
   memset(&hints, 0, sizeof(struct addrinfo));
   hints.ai_socktype = SOCK_STREAM;
@@ -225,6 +227,8 @@
 === 回显（echo）客户端与服务器
 
 #example("echo 客户端（echoclient.c）")[
+  #strong[题目]：echo 客户端（echoclient.c）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   int main(int argc, char **argv) {
       int clientfd; char *host = argv[1], *port = argv[2], buf[MAXLINE]; rio_t rio;
@@ -243,6 +247,8 @@
 ]
 
 #example("迭代式 echo 服务器（echoserveri.c + echo.c）")[
+  #strong[题目]：迭代式 echo 服务器（echoserveri.c + echo.c）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void echo(int connfd) {
       size_t n; char buf[MAXLINE]; rio_t rio;
@@ -313,6 +319,8 @@
 ]
 
 #example("一次 HTTP 事务（telnet www.cmu.edu 80）")[
+  #strong[题目]：一次 HTTP 事务（telnet www.cmu.edu 80）。请阅读下列材料，完成分析并回答其中问题。
+
   ```http
   GET / HTTP/1.1
   Host: www.cmu.edu
@@ -345,7 +353,7 @@
 ]
 
 #example("代理（Proxy）")[
-  代理是客户端与源服务器之间的中间人：对客户端而言像服务器，对服务器而言像客户端。流程：客户端请求 $->$ 代理请求 $->$ 源服务器响应 $->$ 代理响应客户端。用途：#hl[缓存]（多个客户端共享缓存内容，从快而便宜的本地网络取）、日志、匿名化、过滤、转码等。代理缓存示例：Client B 请求 `foo.html`，代理缓存命中直接返回，不打扰源服务器。
+  #strong[题目]：代理是客户端与源服务器之间的中间人：对客户端而言像服务器，对服务器而言像客户端。流程：客户端请求 $->$ 代理请求 $->$ 源服务器响应 $->$ 代理响应客户端。用途：#hl[缓存]（多个客户端共享缓存内容，从快而便宜的本地网络取）、日志、匿名化、过滤、转码等。代理缓存示例：Client B 请求 `foo.html`，代理缓存命中直接返回，不打扰源服务器。
 ]
 
 == 11.5 Tiny Web 服务器
@@ -355,6 +363,8 @@
 ]
 
 #example("Tiny 服务静态内容 `serve_static`")[
+  #strong[题目]：Tiny 服务静态内容 `serve_static`。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void serve_static(int fd, char *filename, int filesize) {
       int srcfd; char *srcp, filetype[MAXLINE], buf[MAXBUF];
@@ -376,7 +386,7 @@
 ]
 
 #example("Tiny 服务动态内容（CGI）")[
-  若 URI 含 `/cgi-bin`（如 `GET /cgi-bin/env.pl HTTP/1.1`），Tiny 假定是动态内容：`fork` 子进程，在该进程 `execve` 执行 URI 指定的程序；子进程运行生成内容写到 stdout；服务器（父进程）捕获子进程输出并原样转发给客户端。CGI（Common Gateway Interface）规范回答四个问题：
+  #strong[题目]：若 URI 含 `/cgi-bin`（如 `GET /cgi-bin/env.pl HTTP/1.1`），Tiny 假定是动态内容：`fork` 子进程，在该进程 `execve` 执行 URI 指定的程序；子进程运行生成内容写到 stdout；服务器（父进程）捕获子进程输出并原样转发给客户端。CGI（Common Gateway Interface）规范回答四个问题：
   + 客户端如何把参数传给服务器？$->$ 参数附在 URI 的 `?` 之后，用 `&` 分隔，空格编码为 `+` 或 `%20`。例 `http://add.com/cgi-bin/adder?15213&18213`。
   + 服务器如何把参数传给子进程？$->$ 通过环境变量 `QUERY_STRING`（`?` 之后的整个字符串，如 `"15213&18213"`）；子进程用 `getenv("QUERY_STRING")` 取出。
   + 服务器如何传递其他信息？$->$ 其他 CGI 环境变量（`SERVER_NAME`、`REQUEST_METHOD` 等，Tiny 简化只设 `QUERY_STRING`）。
@@ -384,6 +394,8 @@
 ]
 
 #example("`serve_dynamic` 与 `adder.c`")[
+  #strong[题目]：`serve_dynamic` 与 `adder.c`。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void serve_dynamic(int fd, char *filename, char *cgiargs) {
       char buf[MAXLINE], *emptylist[] = { NULL };
@@ -421,6 +433,8 @@
 ]
 
 #example("实验测试结果与调试经历（报告摘要）")[
+  #strong[题目]：实验测试结果与调试经历（报告摘要）。请阅读下列材料，完成分析并回答其中问题。
+
   + 编译：`gcc -Wall -Wextra -O2 -g` 无警告，生成 `httpserver`；启动 `./httpserver -p 8080 -d www`。
   + telnet `GET /index.html HTTP/1.0` 返回 `HTTP/1.0 200 OK`、`Content-length: 735`、`Content-type: text/html`、`Last-Modified` 真实时间、HTML 正文。
   + 异常请求：`/missing.html` $->$ 404；POST $->$ 501；`/../etc/passwd` $->$ 403。
@@ -432,20 +446,20 @@
 == 11.7 典型例题与易错点
 
 #example("例题 1：补全 echo 服务器循环（必考）")[
-  常见填空：`clientlen = sizeof(struct sockaddr_storage);`（每次循环重置）；`connfd = Accept(listenfd, (SA *)&clientaddr, &clientlen);`；`echo(connfd);`；`Close(connfd);`。若是并发服务器（process-based）：`if (Fork() == 0) { Close(listenfd); echo(connfd); Close(connfd); exit(0); }`，父进程循环末尾执行 `Close(connfd);`（#key[父进程必须关闭 connfd，否则引用计数永不归零、连接不会真正关闭、fd 泄漏]）。
+  #strong[题目]：常见填空：`clientlen = sizeof(struct sockaddr_storage);`（每次循环重置）；`connfd = Accept(listenfd, (SA *)&clientaddr, &clientlen);`；`echo(connfd);`；`Close(connfd);`。若是并发服务器（process-based）：`if (Fork() == 0) { Close(listenfd); echo(connfd); Close(connfd); exit(0); }`，父进程循环末尾执行 `Close(connfd);`（#key[父进程必须关闭 connfd，否则引用计数永不归零、连接不会真正关闭、fd 泄漏]）。
 ]
 
 #example("例题 2：`fork` 并发服务器的 fd 引用计数")[
-  `accept` 后 `connfd`（比如 4）的打开文件项 `refcnt=1`；`fork` 后父子描述符表都含 fd 4，`refcnt=2`，同时监听描述符 `listenfd`（3）也被继承（`refcnt=2`）。父进程 `Close(connfd)` $->$ `refcnt=1`（子进程仍持有，连接保持）；子进程 `Close(listenfd)` $->$ 监听项 `refcnt=1`（父进程仍监听）。子进程处理完 `Close(connfd)` $->$ `refcnt=0`，TCP 发送 FIN，连接真正关闭；子进程 `exit` 后其剩余 fd 全部关闭。若父进程不关 `connfd`：客户端关闭后连接项仍被父进程引用，服务器无法察觉连接结束，fd 和连接资源持续泄漏；若子进程不关 `listenfd`：服务器退出后旧子进程还握着监听端口，导致重启时 `Address already in use`。
+  #strong[题目]：`accept` 后 `connfd`（比如 4）的打开文件项 `refcnt=1`；`fork` 后父子描述符表都含 fd 4，`refcnt=2`，同时监听描述符 `listenfd`（3）也被继承（`refcnt=2`）。父进程 `Close(connfd)` $->$ `refcnt=1`（子进程仍持有，连接保持）；子进程 `Close(listenfd)` $->$ 监听项 `refcnt=1`（父进程仍监听）。子进程处理完 `Close(connfd)` $->$ `refcnt=0`，TCP 发送 FIN，连接真正关闭；子进程 `exit` 后其剩余 fd 全部关闭。若父进程不关 `connfd`：客户端关闭后连接项仍被父进程引用，服务器无法察觉连接结束，fd 和连接资源持续泄漏；若子进程不关 `listenfd`：服务器退出后旧子进程还握着监听端口，导致重启时 `Address already in use`。
 ]
 
 #example("例题 3：HTTP 报文判断与修复")[
-  题：某客户端发来 `GET /index.html HTTP/1.0\n\n`（用 LF 而非 CRLF）。Tiny 用 `Rio_readlineb` 按 `\n` 读行，读到 `GET /index.html HTTP/1.0\n`，下一行是 `\n`（空行），`strcmp(buf,"\r\n")` 不为 0，于是继续读请求头，可能阻塞或误读；因此 Tiny 会出错（文档明确提醒）。修复：按 `\r\n` 严格解析，或兼容 `\n`（同时用 `strcmp(buf,"\n")` 判断空行），并对空请求/超长请求做限长检查。\
+  #strong[题目]：题：某客户端发来 `GET /index.html HTTP/1.0\n\n`（用 LF 而非 CRLF）。Tiny 用 `Rio_readlineb` 按 `\n` 读行，读到 `GET /index.html HTTP/1.0\n`，下一行是 `\n`（空行），`strcmp(buf,"\r\n")` 不为 0，于是继续读请求头，可能阻塞或误读；因此 Tiny 会出错（文档明确提醒）。修复：按 `\r\n` 严格解析，或兼容 `\n`（同时用 `strcmp(buf,"\n")` 判断空行），并对空请求/超长请求做限长检查。\
   题：解释 `GET /cgi-bin/adder?15213&18213 HTTP/1.0` 的 `QUERY_STRING`、`argv`、输出。`QUERY_STRING="15213&18213"`；子进程 `argv={NULL}`（Tiny 用 `emptylist`），`execve` 执行 `./cgi-bin/adder`；adder 输出 `Content-length`/`Content-type` 头和 HTML 正文。
 ]
 
 #example("例题 4：`getaddrinfo` 与协议无关")[
-  问：为什么 `open_clientfd(host,port)` 要遍历 `addrinfo` 链表？因为同一主机名可能解析出多条地址（多个 IP、IPv4/IPv6），需要逐个尝试 `socket` + `connect`；`ai_family/ai_socktype/ai_protocol` 直接来自节点，代码无需写死 `AF_INET`。服务器同理遍历直到 `socket` + `bind` 成功，并用 `SO_REUSEADDR` 避免重启时地址占用。`ai_flags` 里 `AI_PASSIVE` 表示服务器通配地址（`host=NULL`），客户端用 `AI_ADDRCONFIG`；`AI_NUMERICSERV` 禁止把端口当服务名查 `/etc/services`。
+  #strong[题目]：问：为什么 `open_clientfd(host,port)` 要遍历 `addrinfo` 链表？因为同一主机名可能解析出多条地址（多个 IP、IPv4/IPv6），需要逐个尝试 `socket` + `connect`；`ai_family/ai_socktype/ai_protocol` 直接来自节点，代码无需写死 `AF_INET`。服务器同理遍历直到 `socket` + `bind` 成功，并用 `SO_REUSEADDR` 避免重启时地址占用。`ai_flags` 里 `AI_PASSIVE` 表示服务器通配地址（`host=NULL`），客户端用 `AI_ADDRCONFIG`；`AI_NUMERICSERV` 禁止把端口当服务名查 `/etc/services`。
 ]
 
 #warn("第 11 章高频易错点")[

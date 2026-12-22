@@ -24,6 +24,8 @@
 === 从源文件到可执行文件
 
 #example("贯穿全章的例子")[
+  #strong[题目]：贯穿全章的例子。请阅读下列材料，完成分析并回答其中问题。
+
   #grid(
     columns: (1fr, 1fr),
     gutter: 12pt,
@@ -110,7 +112,7 @@
 ]
 
 #example("实验一：用工具看目标文件（main.o / sum.o）")[
-  命令：`gcc -Og -Wall -c main.c sum.c`，然后
+  #strong[题目]：命令：`gcc -Og -Wall -c main.c sum.c`，然后
   ```text
   linux> nm main.o sum.o
   main.o:
@@ -153,6 +155,8 @@
 ]
 
 #example("局部 static 变量：同名不冲突")[
+  #strong[题目]：局部 static 变量：同名不冲突。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   int f() { static int x = 0; return x; }
   int g() { static int x = 1; return x; }
@@ -161,6 +165,8 @@
 ]
 
 #example("符号表练习：swap.o（作业 7.6）")[
+  #strong[题目]：符号表练习：swap.o（作业 7.6）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   extern int buf[];              /* 引用外部全局 buf */
   int *bufp0 = &buf[0];          /* 已初始化全局指针 */
@@ -207,6 +213,8 @@
 ]
 
 #example("链接器 puzzle（课件 7.7 节）")[
+  #strong[题目]：链接器 puzzle（课件 7.7 节）。请阅读下列材料，完成分析并回答其中问题。
+
   #table(
     columns: (0.45fr, 1.55fr, 1.55fr, 1.9fr),
     align: (center, left, left, left),
@@ -238,6 +246,8 @@
 `r.offset`（被修改字段在节内的偏移）、`r.symbol`（目标符号）、`r.type`（重定位类型）、`r.addend`（加数）。
 
 #example("objdump -r -d main.o 看到的两个重定位条目")[
+  #strong[题目]：objdump -r -d main.o 看到的两个重定位条目。请阅读下列材料，完成分析并回答其中问题。
+
   ```text
   0000000000000000 <main>:
      0:   48 83 ec 08        sub    0x8,%rsp
@@ -264,7 +274,7 @@
 ]
 
 #example("一步步算：main.o 的 array 与 sum")[
-  假设链接器把 `.text` 放在 `0x4004d0`，`sum` 重定位到 `0x4004e8`，`array` 重定位到 `0x601018`。
+  #strong[题目]：假设链接器把 `.text` 放在 `0x4004d0`，`sum` 重定位到 `0x4004e8`，`array` 重定位到 `0x601018`。
   + `array`（`R_X86_64_32`，`r.offset=0xa`，`addend=-4`）：`*refptr = 0x601018 + (-4) = 0x601014`？— 注意教材 `R_X86_64_32` 的 addend 实际为 0（objdump 对绝对重定位不显示 addend），所以 `*refptr = 0x601018`。反汇编显示 `mov 0x601018,%edi`。若按 `addend=-4` 的 PC 相对公式（现代 PIE 的 `lea`）：`refaddr = 0x4004d0 + 0xa = 0x4004da`，`*refptr = 0x601018 - 4 - 0x4004da = 0x200B3A`；CPU 取下一条指令地址 `0x4004de + 0x200B3A = 0x601018`，正好指向 `array`。
   + `sum`（`R_X86_64_PC32`，`r.offset=0xf`，`addend=-4`）：`refaddr = 0x4004d0 + 0xf = 0x4004df`；
     `*refptr = 0x4004e8 - 4 - 0x4004df = 0x5`。
@@ -285,7 +295,7 @@
 ]
 
 #example("实验二：PIE 下的手算与机器码对照")[
-  lab2 的程序 `main` 在 `0x1129`，`sum` 在 `0x1150`，`array` 在 `0x4010`：
+  #strong[题目]：lab2 的程序 `main` 在 `0x1129`，`sum` 在 `0x1150`，`array` 在 `0x4010`：
   + `array`：`r.offset=0x10` $->$ `refaddr=0x1139`，值 `0x4010 - 4 - 0x1139 = 0x2ED3`，机器码 `48 8d 3d d3 2e 00 00`（`lea 0x2ed3(%rip),%rdi`）；验证 `0x113d + 0x2ed3 = 0x4010`。
   + `sum`：`r.offset=0x15` $->$ `refaddr=0x113e`，值 `0x1150 - 4 - 0x113e = 0x0E`，机器码 `e8 0e 00 00 00`；验证 `0x1142 + 0x0e = 0x1150`。
   用脚本 `calc.py` 批量验算全部 PASS——手算与 `objdump -d` 完全一致。
@@ -328,6 +338,8 @@
 ]
 
 #example("创建与使用静态库（实验三）")[
+  #strong[题目]：创建与使用静态库（实验三）。请阅读下列材料，完成分析并回答其中问题。
+
   ```bash
   gcc -c addvec.c multvec.c            # 生成 addvec.o multvec.o
   ar rcs libvector.a addvec.o multvec.o # 打包 + 建索引（r 替换/插入，c 创建，s 写索引）
@@ -355,7 +367,7 @@
 ]
 
 #example("作业 7.10：依赖图求最少命令行")[
-  约定 `a -> b` 表示 `a` 引用 `b` 定义的符号，`.a` 是静态库。
+  #strong[题目]：约定 `a -> b` 表示 `a` 引用 `b` 定义的符号，`.a` 是静态库。
   #table(
     columns: (0.45fr, 1.5fr, 2.2fr),
     align: (center, left, left),
@@ -393,6 +405,8 @@
 === 运行时链接（run-time linking）
 
 #example("dlopen / dlsym / dlclose（dll.c）")[
+  #strong[题目]：dlopen / dlsym / dlclose（dll.c）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   #include <stdio.h>
   #include <stdlib.h>
@@ -416,7 +430,7 @@
 ]
 
 #example("ldd 对比（实验三）")[
-  `ldd prog2c` 输出 `not a dynamic executable`（`-static` 已把 libc 等全部合并）；`ldd prog2r` 列出 `libc.so.6` 与 `ld-linux-x86-64.so.2`，但#key[不含 `libvector.so`]——因为它是运行时通过 `dlopen` 显式加载的，不在链接期依赖表里。
+  #strong[题目]：`ldd prog2c` 输出 `not a dynamic executable`（`-static` 已把 libc 等全部合并）；`ldd prog2r` 列出 `libc.so.6` 与 `ld-linux-x86-64.so.2`，但#key[不含 `libvector.so`]——因为它是运行时通过 `dlopen` 显式加载的，不在链接期依赖表里。
 ]
 
 #method("静态链接 vs 动态链接 vs 运行时加载 对比")[
@@ -445,6 +459,8 @@
 ]
 
 #example("目标：不修改源码，跟踪 malloc/free 的地址与大小")[
+  #strong[题目]：目标：不修改源码，跟踪 malloc/free 的地址与大小。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   /* int.c */
   #include <stdio.h>
@@ -530,24 +546,24 @@
 == 7.7 典型例题与易错点
 
 #example("例题 1：符号解析综合判断")[
-  两模块：`a.c` 有 `int x = 1; double y;` 与 `void f(){}`；`b.c` 有 `int x;` 与 `double y = 2.0;` 与 `void f(){}`。问链接结果。
+  #strong[题目]：两模块：`a.c` 有 `int x = 1; double y;` 与 `void f(){}`；`b.c` 有 `int x;` 与 `double y = 2.0;` 与 `void f(){}`。问链接结果。
   #strong[解]：`x`：强（`a.c` 的 `int x=1`）+ 弱（`b.c` 的 `int x`）$->$ 选 `a.c` 的已初始化 `x`；`y`：弱（`a.c` 的 `double y`）+ 强（`b.c` 的 `double y=2.0`）$->$ 选 `b.c` 的；`f`：两个强符号 $->$ #key[链接错误：multiple definition of `f`]。若把 `b.c` 的 `f` 改成 `static void f(){}`，则 `f` 变成局部符号，链接通过。
   #strong[易错]：`double y;` 是#hl[弱]符号不是未定义，它仍占 8 字节空间；强弱判断只看“有没有初始化”，不是看类型大小。
 ]
 
 #example("例题 2：给出一串链接命令判断能否成功")[
-  `main.o` 引用 `foo`（在 `liba.a` 的成员 `foo.o`，且 `foo.o` 引用 `bar`），`bar` 在 `libb.a` 的 `bar.o`（且 `bar.o` 引用 `baz`），`baz` 在 `liba.a` 的 `baz.o`（定义在 `main.o` 中也有一个弱定义 `int baz;` 不算）。
+  #strong[题目]：`main.o` 引用 `foo`（在 `liba.a` 的成员 `foo.o`，且 `foo.o` 引用 `bar`），`bar` 在 `libb.a` 的 `bar.o`（且 `bar.o` 引用 `baz`），`baz` 在 `liba.a` 的 `baz.o`（定义在 `main.o` 中也有一个弱定义 `int baz;` 不算）。
   问命令 `gcc main.o liba.a libb.a` 能否成功。
   #strong[解]：扫描 `main.o`：U=\{`foo`\}；`liba.a`：提取 `foo.o`，U=\{`bar`\}；`libb.a`：提取 `bar.o`，U=\{`baz`\}；扫描结束 U 非空 $->$ #key[失败 undefined reference to baz]。需要改为 `gcc main.o liba.a libb.a liba.a`（让 `liba.a` 再被扫描一次提取 `baz.o`）。
 ]
 
 #example("例题 3：重定位值与机器码")[
-  `.text` 起始 `0x401000`，`sum` 在 `0x401080`，重定位条目 `r.offset=0x1f`、`r.type=R_X86_64_PC32`、`r.addend=-4`。求写入值，并验证跳转。
+  #strong[题目]：`.text` 起始 `0x401000`，`sum` 在 `0x401080`，重定位条目 `r.offset=0x1f`、`r.type=R_X86_64_PC32`、`r.addend=-4`。求写入值，并验证跳转。
   #strong[解]：`refaddr = 0x401000 + 0x1f = 0x40101f`；值 `0x401080 - 4 - 0x40101f = 0x5D`。该指令为 `call rel32`，长 5 字节、起始 `0x40101b`，下一条指令 `0x401020`，`0x401020 + 0x5D = 0x401080`，命中 `sum`。机器码小端序 `5d 00 00 00`。
 ]
 
 #example("例题 4：打桩机制辨析")[
-  问：要拦截一个已经编译好的第三方动态可执行程序里的 `malloc`，哪种打桩可行？为什么？
+  #strong[题目]：问：要拦截一个已经编译好的第三方动态可执行程序里的 `malloc`，哪种打桩可行？为什么？
   #strong[解]：只能选#hl[加载/运行时打桩（`LD_PRELOAD`）]；编译时打桩需要重新编译源码、链接时打桩需要重新链接目标文件，都拿不到对方源码/目标文件。运行时打桩通过动态链接器搜索顺序把 `malloc` 解析到预加载 `.so`，且包装函数用 `dlsym(RTLD_NEXT,"malloc")` 转发给 libc。若想统计库内部对 `malloc` 的调用，也只有运行时打桩能覆盖。
 ]
 

@@ -71,7 +71,7 @@
 ]
 
 #example("系统调用（陷阱）：open 函数背后的 `syscall`")[
-  x86-64 每个系统调用有唯一 ID。常见：`read`=0、`write`=1、`open`=2、`close`=3、`stat`=4、`fork`=57、`execve`=59、`_exit`=60、`kill`=62。
+  #strong[题目]：x86-64 每个系统调用有唯一 ID。常见：`read`=0、`write`=1、`open`=2、`close`=3、`stat`=4、`fork`=57、`execve`=59、`_exit`=60、`kill`=62。
   ```asm
   00000000000e5d70 <__open>:
       ...
@@ -85,6 +85,8 @@
 ]
 
 #example("故障：缺页与非法内存引用")[
+  #strong[题目]：故障：缺页与非法内存引用。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   int a[1000];
   int main() { a[500] = 13; }
@@ -130,6 +132,8 @@
 ]
 
 #example("fork.c：一次调用，两个世界")[
+  #strong[题目]：fork.c：一次调用，两个世界。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   int main() {
       pid_t fork_return;
@@ -154,6 +158,8 @@
 ]
 
 #example("两个/嵌套 fork 的进程图与输出（课件 fork2 / fork4 / fork5）")[
+  #strong[题目]：两个/嵌套 fork 的进程图与输出（课件 fork2 / fork4 / fork5）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void fork2() {
       printf("L0\n");
@@ -197,6 +203,8 @@
 ]
 
 #example("僵尸进程（fork7）与孤儿进程（fork8）")[
+  #strong[题目]：僵尸进程（fork7）与孤儿进程（fork8）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void fork7() {
       if (fork() == 0) {                 /* 子进程很快结束 */
@@ -219,13 +227,13 @@
 ]
 
 #example("`wait` 同步（fork9 / fork10 / fork11）")[
-  `fork9`：子进程打印 `HC` 后 `exit(0)` 终止（因此不执行 `if` 外的 `printf("Bye")`）；父进程打印 `HP` 后 `wait`，再打印 `CT`，最后打印 `Bye`。所以可行输出为 `HC, HP, CT, Bye` 或 `HP, HC, CT, Bye`；#key[`HP, CT, Bye, HC` 不可行]，因为 `wait` 返回前子进程必须先打印 `HC` 并退出（`CT` 一定在 `HC` 之后）。注意区分 `exit(0)`（终止进程，不执行后续 `Bye`）与 `return`。
+  #strong[题目]：`fork9`：子进程打印 `HC` 后 `exit(0)` 终止（因此不执行 `if` 外的 `printf("Bye")`）；父进程打印 `HP` 后 `wait`，再打印 `CT`，最后打印 `Bye`。所以可行输出为 `HC, HP, CT, Bye` 或 `HP, HC, CT, Bye`；#key[`HP, CT, Bye, HC` 不可行]，因为 `wait` 返回前子进程必须先打印 `HC` 并退出（`CT` 一定在 `HC` 之后）。注意区分 `exit(0)`（终止进程，不执行后续 `Bye`）与 `return`。
 
   `fork10`：父进程 `fork` 出 N 个孩子，第 $i$ 个 `exit(100+i)`；父进程每 `wait` 一个就打印 `WIFEXITED/WEXITSTATUS`，回收顺序不确定。`fork11`：父进程用 `waitpid(pid[i], ...)` 按指定顺序（如从 N-1 到 0）等待。
 ]
 
 #example("`fork` 后共享打开文件：输出文件位置")[
-  若父子在 `fork` 前打开同一文件，则共享打开文件表项（同一个文件偏移）。例：先读 1 字节，再 `fork`，父/子各读 1 字节，谁先读谁拿到第 2 个字节，另一个拿到第 3 个字节（因为偏移被共享推进）。这解释了复习课最后的综合题：`c1` 在 fork 前已读，父子各自 `c2` 可能是第 2 或第 3 个字符，且两个进程中 `c1` 都是首字符；`sleep(getpid() & 1)` 让两进程错开，输出 `c2` 不同。
+  #strong[题目]：若父子在 `fork` 前打开同一文件，则共享打开文件表项（同一个文件偏移）。例：先读 1 字节，再 `fork`，父/子各读 1 字节，谁先读谁拿到第 2 个字节，另一个拿到第 3 个字节（因为偏移被共享推进）。这解释了复习课最后的综合题：`c1` 在 fork 前已读，父子各自 `c2` 可能是第 2 或第 3 个字符，且两个进程中 `c1` 都是首字符；`sleep(getpid() & 1)` 让两进程错开，输出 `c2` 不同。
 ]
 
 === `execve`：加载并运行新程序
@@ -251,6 +259,8 @@
 ]
 
 #example("`execve` 在子进程中替换程序（shell 的基础）")[
+  #strong[题目]：`execve` 在子进程中替换程序（shell 的基础）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   if ((pid = Fork()) == 0) {                    /* 子进程运行新程序 */
       if (execve(myargv[0], myargv, environ) < 0) {
@@ -270,6 +280,8 @@
 ]
 
 #example("简单 shell 的 `eval`（shellex.c）与缺陷")[
+  #strong[题目]：简单 shell 的 `eval`（shellex.c）与缺陷。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void eval(char *cmdline) {
       char *argv[MAXARGS]; char buf[MAXLINE];
@@ -339,7 +351,7 @@
 ]
 
 #example("用 `kill` 函数发送信号（fork12）")[
-  父进程 `fork` 出 N 个无限循环的子进程，然后循环 `kill(pid[i], SIGINT)` 杀死，再用 `wait` 回收，并通过 `WIFSIGNALED/WTERMSIG` 判断异常终止（被信号杀死时 `WIFEXITED` 为假）。`kill(pid, sig)` 成功返回 0，出错返回 $-1$。
+  #strong[题目]：父进程 `fork` 出 N 个无限循环的子进程，然后循环 `kill(pid[i], SIGINT)` 杀死，再用 `wait` 回收，并通过 `WIFSIGNALED/WTERMSIG` 判断异常终止（被信号杀死时 `WIFEXITED` 为假）。`kill(pid, sig)` 成功返回 0，出错返回 $-1$。
 ]
 
 === 接收信号：默认动作与处理函数
@@ -350,6 +362,8 @@
 ]
 
 #example("信号处理函数示例（sigint.c）")[
+  #strong[题目]：信号处理函数示例（sigint.c）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   void sigint_handler(int sig) {   /* SIGINT 处理函数 */
       printf("So you think you can stop the bomb with ctrl-c, do you?\n");
@@ -390,6 +404,8 @@
 ]
 
 #example("信号不排队：为什么 `ccount` 总是 2（fork14 与作业 8.23）")[
+  #strong[题目]：信号不排队：为什么 `ccount` 总是 2（fork14 与作业 8.23）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   int ccount = 0;
   void child_handler(int sig) {
@@ -499,6 +515,8 @@
 ]
 
 #example("跨多层函数直接返回调用方（setjmp/longjmp）")[
+  #strong[题目]：跨多层函数直接返回调用方（setjmp/longjmp）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   jmp_buf buf;
   void foo(void) { if (error1) longjmp(buf, 1); bar(); }
@@ -521,6 +539,8 @@
 ]
 
 #example("综合：Ctrl-C 后自动重启的程序（restart.c）")[
+  #strong[题目]：综合：Ctrl-C 后自动重启的程序（restart.c）。请阅读下列材料，完成分析并回答其中问题。
+
   ```c
   sigjmp_buf buf;
   void handler(int sig) { siglongjmp(buf, 1); }
@@ -551,6 +571,8 @@
 == 8.4 典型例题与易错点
 
 #example("例题 1：fork 输出计数（作业 8.11 / 8.12 / 8.14 / 8.15 / 8.19）")[
+  #strong[题目]：例题 1：fork 输出计数（作业 8.11 / 8.12 / 8.14 / 8.15 / 8.19）。请阅读下列材料，完成分析并回答其中问题。
+
   #table(
     columns: (2.1fr, 2.6fr),
     align: (left, left),
@@ -565,23 +587,23 @@
 ]
 
 #example("例题 2：父进程 waitpid 与退出状态（作业 8.4 / 8.17 与 8.21）")[
-  8.17 程序：`printf("Hello\n"); pid=Fork(); printf("%d\n", !pid); if(pid!=0){ if(waitpid(-1,&status,0)>0) if(WIFEXITED(status)) printf("%d\n", WEXITSTATUS(status)); } printf("Bye\n"); exit(2);`\
+  #strong[题目]：8.17 程序：`printf("Hello\n"); pid=Fork(); printf("%d\n", !pid); if(pid!=0){ if(waitpid(-1,&status,0)>0) if(WIFEXITED(status)) printf("%d\n", WEXITSTATUS(status)); } printf("Bye\n"); exit(2);`\
   偏序：`Hello` 最先；子进程打印 `1` 后 `Bye`，以状态 2 退出；父进程打印 `0`，然后 `waitpid` 阻塞直到子进程退出（`Bye` 之后）才打印 `2`，再打印 `Bye`。`0` 可插在子进程 `1` 之前、`1` 与 `Bye` 之间、或 `Bye` 之后（`2` 之前）——共 3 种输出。\
   8.21：子进程打印 `a` 后 `exit`；父进程打印 `b` 后 `waitpid`，再 `printf("c")`。`c` 必在 `a` 和 `b` 之后，`a/b` 顺序任意 $->$ `abc` 或 `bac`。
 ]
 
 #example("例题 3：atexit 与 fork 继承（作业 8.18）")[
-  `if (Fork()==0) atexit(end); if (Fork()==0) printf("0"); else printf("1"); exit(0);`，其中 `end` 打印 `2`。\
+  #strong[题目]：`if (Fork()==0) atexit(end); if (Fork()==0) printf("0"); else printf("1"); exit(0);`，其中 `end` 打印 `2`。\
   第一次 fork 的子进程 P1 注册了 `end`，父进程 P0 没注册。第二次 fork：P0 产生 P0c（打印 `0`）；P0 打印 `1`；P1 产生 P1c（继承 atexit 表）——P1 打印 `1` 后 `exit` 触发 `end` 打印 `2`，P1c 打印 `0` 后 `exit` 触发 `2`。四个控制流输出集合：`1`、`0`、`12`、`02`，任意合法交错；所以总长 6、两个 0 两个 1 两个 2，且每个 `2` 必须跟在所属进程的 `0` 或 `1` 之后。答案 A、C、E 可能，B、D 不可能（如开头出现 2，或第二个 2 前没有 0 与之配对）。
 ]
 
 #example("例题 4：sigprocmask 消除竞争与超时机制（实验 msh）")[
-  msh 在 `fork` 前 `sigprocmask(SIG_BLOCK, &mask_one, &prev_mask)`（只阻塞 `SIGCHLD`）；子进程 `setpgid(0,0)` 独立进程组，然后恢复原掩码再 `execvp`；父进程阻塞所有信号后 `addjob`，再恢复掩码。这样避免“子进程先结束、`SIGCHLD` handler 先 `deletejob`、父进程后 `addjob`”的竞争。\
+  #strong[题目]：msh 在 `fork` 前 `sigprocmask(SIG_BLOCK, &mask_one, &prev_mask)`（只阻塞 `SIGCHLD`）；子进程 `setpgid(0,0)` 独立进程组，然后恢复原掩码再 `execvp`；父进程阻塞所有信号后 `addjob`，再恢复掩码。这样避免“子进程先结束、`SIGCHLD` handler 先 `deletejob`、父进程后 `addjob`”的竞争。\
   内置命令 `timeout <sec> <cmd>`：`sigsetjmp(timeout_buf, 1)` 设返回点 $->$ `fork` 子进程 $->$ 父进程 `alarm(sec)` $->$ 若超时，`SIGALRM` handler 用异步信号安全的 `write` 打印 `Timeout!`、`kill(-timeout_child_pid, SIGKILL)`、`siglongjmp(timeout_buf, 1)`；`sigsetjmp` 返回非 0 时 `alarm(0)`、清理作业表、返回 shell 提示符。注意：handler 里不能 `printf`/`malloc`；`sigsetjmp` 第二个参数为 1 会恢复被中断的信号掩码。
 ]
 
 #example("例题 5：`execve` 实现 `myls` 与 `mysystem`（作业 8.20 / 8.22）")[
-  `myls`：`int main(int argc, char *argv[], char *envp[]){ execve("/bin/ls", argv, envp); perror("execve"); return 1; }`——原样透传 argv 与 envp，`execve` 成功后永不返回，只有失败才 `perror`。\
+  #strong[题目]：`myls`：`int main(int argc, char *argv[], char *envp[]){ execve("/bin/ls", argv, envp); perror("execve"); return 1; }`——原样透传 argv 与 envp，`execve` 成功后永不返回，只有失败才 `perror`。\
   `mysystem(char *command)`：`fork` 后在子进程构造 `argv = {"sh", "-c", command, NULL}` 并 `execve("/bin/sh", argv, environ)`（失败 `exit(127)`）；父进程 `waitpid(pid,&status,0)`；若 `WIFEXITED(status)` 返回 `WEXITSTATUS(status)`，若 `WIFSIGNALED(status)` 返回 `WTERMSIG(status)`。
 ]
 
